@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Skill Catalog — Admin</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+
+<style>
+.card{background:#fff;border-radius:12px;border:1px solid #e6e6ea;box-shadow:0 6px 18px rgba(15,23,42,.04)}
+.muted{color:#6b7280}
+table{width:100%;border-collapse:collapse}
+th,td{padding:12px;border-bottom:1px solid #e5e7eb;text-align:left}
+th{background:#f9fafb;font-weight:600}
+tr:hover{background:#fafafa}
+
+.sidebar{width:280px}
+.menu-item{display:flex;gap:14px;padding:12px 16px;border-radius:12px;font-weight:500}
+.menu-item:hover{background:#f3f4f6}
+.menu-item.active{background:#ede9fe;color:#6d28d9}
+
+.modal-bg{background:rgba(0,0,0,.45)}
+</style>
+</head>
+
+<body class="min-h-screen bg-gradient-to-br from-purple-50 via-white to-indigo-50">
+
+<div class="flex min-h-screen">
+
+<!-- ================= SIDEBAR ================= -->
+<aside class="sidebar bg-white border-r flex flex-col">
+  <div class="p-5">
+    <div class="font-semibold">Admin</div>
+    <div class="text-xs muted">AI Career Guidance</div>
+  </div>
+
+  <nav class="px-4 space-y-1 flex-1">
+    <a href="admin_dashboard.html" class="menu-item">Dashboard</a>
+    <a href="admin_notifications.html" class="menu-item">Notifications</a>
+    <a href="admin_job_role_management.html" class="menu-item">Job Role Management</a>
+    <a href="admin_skill_catalog.html" class="menu-item active">Skill Catalog</a>
+    <a href="admin_student_management.html" class="menu-item">Student Management</a>
+    <a href="admin_resource_management.html" class="menu-item">Resource Management</a>
+    <a href="admin_analytics.html" class="menu-item">Analytics</a>
+    <a href="admin_settings.html" class="menu-item">Settings</a>
+
+    <!-- LOGOUT -->
+    <a href="#" id="logoutBtn" class="menu-item text-red-600">Logout</a>
+  </nav>
+</aside>
+
+<!-- MAIN -->
+<div class="flex-1 flex flex-col">
+
+<header class="bg-white p-4 shadow-sm">
+  <div class="max-w-7xl mx-auto flex justify-between">
+    <div>
+      <h1 class="text-xl font-semibold text-purple-700">Skill Catalog</h1>
+      <p class="text-sm muted">Manage system skills</p>
+    </div>
+    <button id="openCreateBtn" class="px-4 py-2 bg-purple-600 text-white rounded-lg">
+      Create Skill
+    </button>
+  </div>
+</header>
+
+<main class="p-6 max-w-7xl mx-auto w-full">
+
+<!-- CONTROLS -->
+<div class="flex flex-wrap gap-3 items-center mb-4">
+  <input id="searchInput" class="px-3 py-2 border rounded w-72"
+         placeholder="Search by name or category"/>
+  <button id="searchBtn" class="px-3 py-2 border rounded">Search</button>
+  <button id="clearSearch" class="px-3 py-2 border rounded">Clear</button>
+
+  <select id="pageSize" class="px-3 py-2 border rounded">
+    <option value="5">5 / page</option>
+    <option value="10" selected>10 / page</option>
+    <option value="20">20 / page</option>
+  </select>
+
+  <button id="refreshBtn" class="px-3 py-2 border rounded">Refresh</button>
+</div>
+
+<!-- TABLE -->
+<section class="card overflow-x-auto">
+<table>
+<thead>
+<tr>
+  <th>Skill Name</th>
+  <th>Category</th>
+  <th>Description</th>
+  <th>Actions</th>
+</tr>
+</thead>
+<tbody id="skillTable">
+<tr>
+  <td colspan="4" class="text-center muted py-6">Loading skills…</td>
+</tr>
+</tbody>
+</table>
+</section>
+
+<div class="mt-4 flex justify-between">
+  <div id="pageInfo" class="text-sm muted">Page 1</div>
+  <div class="flex gap-2">
+    <button id="prevPage" class="px-3 py-1 border rounded">Prev</button>
+    <button id="nextPage" class="px-3 py-1 border rounded">Next</button>
+  </div>
+</div>
+
+</main>
+</div>
+</div>
+
+<!-- VIEW MODAL -->
+<div id="viewModal" class="fixed inset-0 hidden modal-bg flex items-center justify-center">
+<div class="bg-white rounded-xl p-6 w-full max-w-xl">
+<h2 class="font-semibold mb-4">Skill Details</h2>
+<div id="viewContent" class="text-sm space-y-2"></div>
+<div class="text-right mt-4">
+  <button onclick="closeView()" class="px-4 py-2 border rounded">Close</button>
+</div>
+</div>
+</div>
+
+<!-- CREATE / EDIT MODAL -->
+<div id="skillModal" class="fixed inset-0 hidden modal-bg flex items-center justify-center">
+<div class="bg-white rounded-xl p-6 w-full max-w-xl">
+<h2 id="modalTitle" class="font-semibold mb-4">Create Skill</h2>
+
+<input type="hidden" id="skillId"/>
+
+<label class="text-sm font-medium">Skill Name</label>
+<input id="skillName" class="border p-2 rounded w-full mb-3"/>
+
+<label class="text-sm font-medium">Category</label>
+<select id="skillCategory" class="border p-2 rounded w-full mb-3"></select>
+
+<label class="text-sm font-medium">Description</label>
+<textarea id="skillDescription" class="border p-2 rounded w-full"></textarea>
+
+<div class="flex justify-end gap-2 mt-4">
+  <button onclick="closeModal()" class="px-4 py-2 border rounded">Cancel</button>
+  <button onclick="saveSkill()" class="px-4 py-2 bg-purple-600 text-white rounded">Save</button>
+</div>
+</div>
+</div>
+
+<script>
+/* =====================================================
+   CONFIG
+===================================================== */
+const BASE_URL = "http://127.0.0.1:8000";
+
+const API = {
+  skills: (page, limit, search) =>
+    `${BASE_URL}/api/skills?page=${page}&limit=${limit}&search=${encodeURIComponent(search || "")}`,
+  skill: (id) => `${BASE_URL}/api/skills/${id}`,
+  createSkill: `${BASE_URL}/api/skills`,
+  updateSkill: (id) => `${BASE_URL}/api/skills/${id}`,
+  deleteSkill: (id) => `${BASE_URL}/api/skills/${id}`,
+  categories: `${BASE_URL}/api/skill-categories`
+};
+
+/* =====================================================
+   STATE
+===================================================== */
+let page = 1;
+let pageSize = 10;
+let searchQuery = "";
+let categoriesLoaded = false;
+
+/* =====================================================
+   DOM REFERENCES
+===================================================== */
+const tableBody = document.getElementById("skillTable");
+const pageInfo = document.getElementById("pageInfo");
+
+const searchInput = document.getElementById("searchInput");
+const searchBtn = document.getElementById("searchBtn");
+const clearSearchBtn = document.getElementById("clearSearch");
+const pageSizeSelect = document.getElementById("pageSize");
+const refreshBtn = document.getElementById("refreshBtn");
+
+const prevPageBtn = document.getElementById("prevPage");
+const nextPageBtn = document.getElementById("nextPage");
+
+const openCreateBtn = document.getElementById("openCreateBtn");
+
+/* MODAL */
+const skillModal = document.getElementById("skillModal");
+const modalTitle = document.getElementById("modalTitle");
+const skillIdInput = document.getElementById("skillId");
+const skillNameInput = document.getElementById("skillName");
+const skillCategoryInput = document.getElementById("skillCategory");
+const skillDescriptionInput = document.getElementById("skillDescription");
+
+/* VIEW MODAL */
+const viewModal = document.getElementById("viewModal");
+const viewContent = document.getElementById("viewContent");
+
+/* =====================================================
+   LOAD CATEGORIES
+===================================================== */
+async function loadCategories() {
+  if (categoriesLoaded) return;
+
+  const res = await fetch(API.categories);
+  const data = await res.json();
+
+  skillCategoryInput.innerHTML =
+    `<option value="">Select Category</option>`;
+
+  data.forEach(c => {
+    const opt = document.createElement("option");
+    opt.value = c.id;
+    opt.textContent = c.name;
+    skillCategoryInput.appendChild(opt);
+  });
+
+  categoriesLoaded = true;
+}
+
+
+/* =====================================================
+   LOAD SKILLS
+===================================================== */
+async function loadSkills() {
+  tableBody.innerHTML =
+    `<tr><td colspan="4" class="text-center text-gray-500 py-6">Loading skills...</td></tr>`;
+
+  try {
+    const res = await fetch(API.skills(page, pageSize, searchQuery));
+    const data = await res.json();
+
+    tableBody.innerHTML = "";
+
+    if (!data.items || data.items.length === 0) {
+      tableBody.innerHTML =
+        `<tr><td colspan="4" class="text-center text-gray-500 py-6">No skills found</td></tr>`;
+      pageInfo.textContent = `Page ${page}`;
+      return;
+    }
+
+    data.items.forEach(skill => {
+      tableBody.innerHTML += `
+        <tr>
+          <td>${skill.name}</td>
+          <td>${skill.category?.name || "—"}</td>
+          <td>${skill.description || ""}</td>
+          <td class="space-x-2">
+            <button class="text-purple-600" onclick='viewSkill(${JSON.stringify(skill)})'>View</button>
+            <button class="text-blue-600" onclick="editSkill(${skill.id})">Edit</button>
+            <button class="text-red-600" onclick="deleteSkill(${skill.id})">Delete</button>
+          </td>
+        </tr>
+      `;
+    });
+
+    pageInfo.textContent = `Page ${data.page} of ${data.total_pages}`;
+    prevPageBtn.disabled = page <= 1;
+    nextPageBtn.disabled = page >= data.total_pages;
+
+  } catch (err) {
+    console.error(err);
+    tableBody.innerHTML =
+      `<tr><td colspan="4" class="text-center text-red-600 py-6">Failed to load skills</td></tr>`;
+  }
+}
+
+/* =====================================================
+   VIEW
+===================================================== */
+function viewSkill(skill) {
+  viewContent.innerHTML = `
+    <p><b>Name:</b> ${skill.name}</p>
+    <p><b>Category:</b> ${skill.category?.name || "—"}</p>
+    <p><b>Description:</b><br>${skill.description || ""}</p>
+  `;
+  viewModal.classList.remove("hidden");
+}
+
+function closeView() {
+  viewModal.classList.add("hidden");
+}
+
+/* =====================================================
+   CREATE / EDIT
+===================================================== */
+openCreateBtn.onclick = async () => {
+  await loadCategories();
+  modalTitle.textContent = "Create Skill";
+  skillIdInput.value = "";
+  skillNameInput.value = "";
+  skillCategoryInput.value = "";
+  skillDescriptionInput.value = "";
+  skillModal.classList.remove("hidden");
+};
+
+async function editSkill(id) {
+  await loadCategories(); // REQUIRED
+  const res = await fetch(API.skill(id));
+  const skill = await res.json();
+
+  modalTitle.textContent = "Edit Skill";
+  skillIdInput.value = skill.id;
+  skillNameInput.value = skill.name;
+  skillCategoryInput.value = skill.category?.id || "";
+  skillDescriptionInput.value = skill.description || "";
+
+  skillModal.classList.remove("hidden");
+}
+
+function closeModal() {
+  skillModal.classList.add("hidden");
+}
+
+/* =====================================================
+   SAVE
+===================================================== */
+async function saveSkill() {
+  const payload = {
+    name: skillNameInput.value.trim(),
+    category_id: Number(skillCategoryInput.value),
+    description: skillDescriptionInput.value.trim()
+  };
+
+  if (!payload.name || !payload.category_id) {
+    alert("Skill name and category are required");
+    return;
+  }
+
+  const id = skillIdInput.value;
+  const url = id ? API.updateSkill(id) : API.createSkill;
+  const method = id ? "PUT" : "POST";
+
+  await fetch(url, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+
+  closeModal();
+  loadSkills();
+}
+
+/* =====================================================
+   DELETE
+===================================================== */
+async function deleteSkill(id) {
+  if (!confirm("Delete this skill?")) return;
+  await fetch(API.deleteSkill(id), { method: "DELETE" });
+  loadSkills();
+}
+
+/* =====================================================
+   CONTROLS
+===================================================== */
+searchBtn.onclick = () => {
+  searchQuery = searchInput.value.trim();
+  page = 1;
+  loadSkills();
+};
+
+clearSearchBtn.onclick = () => {
+  searchInput.value = "";
+  searchQuery = "";
+  page = 1;
+  loadSkills();
+};
+
+refreshBtn.onclick = loadSkills;
+
+pageSizeSelect.onchange = (e) => {
+  pageSize = Number(e.target.value);
+  page = 1;
+  loadSkills();
+};
+
+prevPageBtn.onclick = () => {
+  if (page > 1) {
+    page--;
+    loadSkills();
+  }
+};
+
+nextPageBtn.onclick = () => {
+  page++;
+  loadSkills();
+};
+
+/* =====================================================
+   INIT
+===================================================== */
+loadCategories();
+loadSkills();
+</script>
+
+
+
+</body>
+</html>

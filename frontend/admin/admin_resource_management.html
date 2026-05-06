@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Resource Management — Admin</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+
+<style>
+.card{background:#fff;border-radius:14px;border:1px solid #e6e6ea;box-shadow:0 6px 18px rgba(15,23,42,.04)}
+.muted{color:#6b7280}
+table{width:100%;border-collapse:collapse}
+th,td{padding:12px;border-bottom:1px solid #e5e7eb;font-size:.9rem;text-align:left}
+th{background:#f9fafb;font-weight:600}
+tr:hover{background:#fafafa}
+
+.sidebar{width:280px}
+.menu-item{display:flex;gap:14px;align-items:center;padding:12px 16px;border-radius:12px;font-weight:500}
+.menu-item:hover{background:#f3f4f6}
+.menu-item.active{background:#ede9fe;color:#6d28d9}
+
+.modal-bg{background:rgba(0,0,0,.45)}
+</style>
+</head>
+
+<body class="bg-gradient-to-br from-purple-50 via-white to-indigo-50 min-h-screen">
+
+<div class="flex min-h-screen">
+<style>
+    .card { background:white; border-radius:12px; border:1px solid #e6e6ea; box-shadow:0 6px 18px rgba(15,23,42,.04); }
+    .scroll-list { max-height:56vh; overflow:auto; }
+    .muted { color:#6b7280; }
+    .dot-unread { width:10px;height:10px;border-radius:9999px;background:#7c3aed;display:inline-block;margin-right:8px; }
+    .small { font-size:.85rem; }
+
+    /* Sidebar */
+    .sidebar { width:280px; }
+    .menu-item { display:flex; gap:14px; align-items:center; padding:12px 16px; border-radius:12px; font-weight:500; }
+    .menu-item:hover { background:#f3f4f6; }
+    .menu-item.active { background:#ede9fe; color:#6d28d9; }
+  </style>
+</head>
+
+<body class="min-h-screen bg-gradient-to-br from-purple-50 via-white to-indigo-50 text-gray-800">
+
+<!-- ================= SIDEBAR ================= -->
+<aside class="sidebar bg-white border-r flex flex-col">
+  <div class="p-5">
+    <div class="font-semibold">Admin</div>
+    <div class="text-xs muted">AI Career Guidance</div>
+  </div>
+
+  <nav class="px-4 space-y-1 flex-1">
+    <a href="admin_dashboard.html" class="menu-item">Dashboard</a>
+    <a href="admin_notifications.html" class="menu-item">Notifications</a>
+    <a href="admin_job_role_management.html" class="menu-item">Job Role Management</a>
+    <a href="admin_skill_catalog.html" class="menu-item">Skill Catalog</a>
+    <a href="admin_student_management.html" class="menu-item">Student Management</a>
+    <a href="admin_resource_management.html" class="menu-item active">Resource Management</a>
+    <a href="admin_analytics.html" class="menu-item">Analytics</a>
+    <a href="admin_settings.html" class="menu-item">Settings</a>
+
+    <!-- LOGOUT -->
+    <a href="#" id="logoutBtn" class="menu-item text-red-600">Logout</a>
+  </nav>
+</aside>
+
+<!-- MAIN -->
+<div class="flex-1 flex flex-col">
+
+<header class="bg-white p-4 shadow-sm">
+  <div class="max-w-7xl mx-auto flex justify-between">
+    <div>
+      <h1 class="text-xl font-semibold text-purple-700">Resource Management</h1>
+      <p class="text-sm muted">Manage learning resources</p>
+    </div>
+  </div>
+</header>
+
+<main class="p-6 max-w-7xl mx-auto w-full">
+
+<!-- 🔒 TOP CONTROL BAR (UNCHANGED STRUCTURE) -->
+<section class="card p-4 mb-6">
+  <div class="flex flex-wrap gap-3 items-center">
+    <input id="searchInput" class="border px-3 py-2 rounded w-72" placeholder="Search by title, provider, or skill"/>
+    <button id="searchBtn" class="px-4 py-2 bg-purple-600 text-white rounded">Search</button>
+    <button id="clearBtn" class="px-4 py-2 border rounded">Clear</button>
+
+    <select id="skillCategoryFilter" class="border px-3 py-2 rounded">
+      <option value="">Skill category: All</option>
+    </select>
+
+    <select id="resourceTypeFilter" class="border px-3 py-2 rounded">
+      <option value="">Resource type: All</option>
+    </select>
+
+    <select id="pageSize" class="border px-3 py-2 rounded">
+      <option value="10">10 / page</option>
+      <option value="20">20 / page</option>
+    </select>
+
+    <button id="refreshBtn" class="px-4 py-2 border rounded">Refresh</button>
+    <button id="openCreateBtn" class="px-4 py-2 bg-purple-600 text-white rounded">Create Resource</button>
+
+  </div>
+</section>
+
+<!-- TABLE (SIMPLIFIED AS REQUESTED) -->
+<section class="card overflow-x-auto">
+<table>
+<thead>
+<tr>
+  <th>Title</th>
+  <th>Resource Type</th>
+  <th>Skill Category</th>
+  <th>Difficulty</th>
+  <th>Actions</th>
+</tr>
+</thead>
+<tbody id="resourceTable">
+<tr>
+  <td colspan="5" class="text-center muted py-6">Loading resources…</td>
+</tr>
+</tbody>
+</table>
+</section>
+
+</main>
+</div>
+</div>
+
+<!-- VIEW MODAL -->
+<div id="viewModal" class="fixed inset-0 hidden modal-bg flex items-center justify-center">
+<div class="bg-white rounded-xl p-6 w-full max-w-xl">
+<h2 class="font-semibold mb-4">Resource Details</h2>
+<div id="viewContent" class="text-sm space-y-2"></div>
+<div class="text-right mt-4">
+  <button onclick="closeView()" class="px-4 py-2 border rounded">Close</button>
+</div>
+</div>
+</div>
+
+<!-- EDIT MODAL -->
+<div id="editModal" class="fixed inset-0 hidden modal-bg flex items-center justify-center">
+<div class="bg-white rounded-xl p-6 w-full max-w-xl">
+<h2 class="font-semibold mb-4">Edit Resource</h2>
+
+<input type="hidden" id="editId"/>
+
+<div class="grid grid-cols-2 gap-3">
+  <input id="editTitle" class="border p-2 rounded" placeholder="Title"/>
+  <input id="editType" class="border p-2 rounded" placeholder="Resource Type"/>
+  <input id="editSkill" class="border p-2 rounded" placeholder="Skill Category"/>
+  <select id="editDifficulty" class="border p-2 rounded">
+    <option>Beginner</option>
+    <option>Intermediate</option>
+    <option>Advanced</option>
+  </select>
+  <input id="editDuration" class="border p-2 rounded" placeholder="Duration (min)"/>
+  <input id="editProvider" class="border p-2 rounded" placeholder="Provider"/>
+</div>
+
+<input id="editUrl" class="border p-2 rounded w-full mt-3" placeholder="URL"/>
+<textarea id="editDescription" class="border p-2 rounded w-full mt-3" placeholder="Description"></textarea>
+
+<div class="flex justify-end gap-2 mt-4">
+  <button onclick="closeEdit()" class="px-4 py-2 border rounded">Cancel</button>
+  <button onclick="saveEdit()" class="px-4 py-2 bg-purple-600 text-white rounded">Save</button>
+</div>
+</div>
+</div>
+<!-- CREATE RESOURCE MODAL -->
+<div id="createModal" class="fixed inset-0 hidden bg-black/40 flex items-center justify-center z-50">
+  <div class="bg-white rounded-xl p-6 w-full max-w-xl">
+    <h2 class="font-semibold mb-4">Create Resource</h2>
+
+    <div class="grid grid-cols-2 gap-3">
+      <input id="createTitle" class="border p-2 rounded" placeholder="Title"/>
+
+      <select id="createType" class="border p-2 rounded">
+        <option value="">Resource type</option>
+      </select>
+
+      <select id="createSkill" class="border p-2 rounded">
+        <option value="">Skill category</option>
+      </select>
+
+      <select id="createDifficulty" class="border p-2 rounded">
+        <option value="">Difficulty</option>
+        <option>Beginner</option>
+        <option>Intermediate</option>
+        <option>Advanced</option>
+      </select>
+
+      <input id="createDuration" class="border p-2 rounded" placeholder="Duration (min)"/>
+      <input id="createProvider" class="border p-2 rounded" placeholder="Provider"/>
+    </div>
+
+    <input id="createUrl" class="border p-2 rounded w-full mt-3" placeholder="URL"/>
+    <textarea id="createDescription" class="border p-2 rounded w-full mt-3" placeholder="Description"></textarea>
+
+    <div class="flex justify-end gap-2 mt-4">
+      <button onclick="closeCreate()" class="px-4 py-2 border rounded">Cancel</button>
+      <button onclick="createResource()" class="px-4 py-2 bg-purple-600 text-white rounded">
+        Create
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =====================================================
+   CONFIG
+===================================================== */
+const BASE_URL = "http://127.0.0.1:8000";
+const API = `${BASE_URL}/api/resources`;
+const LOGIN_PAGE = "../login.html";
+
+/* =====================================================
+   SIMPLE SESSION CHECK
+===================================================== */
+const USER_ID = localStorage.getItem("user_id");
+const ROLE = localStorage.getItem("role");
+
+if (!USER_ID || ROLE !== "admin") {
+  alert("Session expired. Please login again.");
+  localStorage.clear();
+  window.location.href = LOGIN_PAGE;
+}
+
+/* =====================================================
+   DOM REFERENCES
+===================================================== */
+const table = document.getElementById("resourceTable");
+const createType = document.getElementById("createType");
+const createSkill = document.getElementById("createSkill");
+const skillCategoryFilter = document.getElementById("skillCategoryFilter");
+const resourceTypeFilter = document.getElementById("resourceTypeFilter");
+const searchInput = document.getElementById("searchInput");
+const searchBtn = document.getElementById("searchBtn");
+const clearBtn = document.getElementById("clearBtn");
+
+/* Modals */
+const viewModal = document.getElementById("viewModal");
+const viewContent = document.getElementById("viewContent");
+const editModal = document.getElementById("editModal");
+const createModal = document.getElementById("createModal");
+
+/* Edit fields */
+const editId = document.getElementById("editId");
+const editTitle = document.getElementById("editTitle");
+const editType = document.getElementById("editType");
+const editSkill = document.getElementById("editSkill");
+const editDifficulty = document.getElementById("editDifficulty");
+const editDuration = document.getElementById("editDuration");
+const editProvider = document.getElementById("editProvider");
+const editUrl = document.getElementById("editUrl");
+const editDescription = document.getElementById("editDescription");
+
+/* Create fields */
+const createTitle = document.getElementById("createTitle");
+const createDifficulty = document.getElementById("createDifficulty");
+const createDuration = document.getElementById("createDuration");
+const createProvider = document.getElementById("createProvider");
+const createUrl = document.getElementById("createUrl");
+const createDescription = document.getElementById("createDescription");
+
+let ALL_RESOURCES = [];
+let SKILL_MAP = {}; // skill_id → { name, category }
+
+/* =====================================================
+   LOAD RESOURCE TYPES
+===================================================== */
+async function loadResourceTypes() {
+  createType.innerHTML = `<option value="">Select resource type</option>`;
+  resourceTypeFilter.innerHTML = `<option value="">Resource type: All</option>`;
+
+  const res = await fetch(`${BASE_URL}/api/resource-types`);
+  const types = await res.json();
+
+  types.forEach(t => {
+    createType.add(new Option(t.name, t.name));
+    resourceTypeFilter.add(new Option(t.name, t.name));
+  });
+}
+
+/* =====================================================
+   LOAD SKILLS + CATEGORIES
+===================================================== */
+async function loadSkills() {
+  createSkill.innerHTML = `<option value="">Select skill</option>`;
+  editSkill.innerHTML = `<option value="">Select skill</option>`;
+  skillCategoryFilter.innerHTML = `<option value="">Skill category: All</option>`;
+
+  const res = await fetch(`${BASE_URL}/api/skills`);
+  const skills = await res.json();
+
+  const usedCategories = new Set();
+
+  skills.forEach(s => {
+    createSkill.add(new Option(s.name, s.id));
+    editSkill.add(new Option(s.name, s.id));
+
+    SKILL_MAP[s.id] = {
+      name: s.name,
+      category: s.category_name
+    };
+
+    if (s.category_name && !usedCategories.has(s.category_name)) {
+      usedCategories.add(s.category_name);
+      skillCategoryFilter.add(new Option(s.category_name, s.category_name));
+    }
+  });
+}
+
+/* =====================================================
+   LOAD RESOURCES
+===================================================== */
+async function loadResources() {
+  table.innerHTML = `
+    <tr>
+      <td colspan="5" class="text-center muted py-6">
+        Loading resources…
+      </td>
+    </tr>`;
+
+  const res = await fetch(API);
+  ALL_RESOURCES = await res.json();
+  applyFilters();
+}
+
+/* =====================================================
+   VIEW
+===================================================== */
+function viewRes(r) {
+  viewContent.innerHTML = `
+    <div><b>Title:</b> ${r.title}</div>
+    <div><b>Type:</b> ${r.resource_type}</div>
+    <div><b>Skill:</b> ${r.skill_name || "-"}</div>
+    <div><b>Category:</b> ${r.category_name || "-"}</div>
+    <div><b>Difficulty:</b> ${r.difficulty}</div>
+    <div><b>Duration:</b> ${r.duration || "-"}</div>
+    <div><b>Provider:</b> ${r.provider || "-"}</div>
+    <div><b>URL:</b>
+      <a href="${r.url}" target="_blank" class="text-purple-600">${r.url}</a>
+    </div>
+    <div><b>Description:</b> ${r.description || "-"}</div>
+  `;
+  viewModal.classList.remove("hidden");
+}
+
+function closeView() {
+  viewModal.classList.add("hidden");
+}
+
+/* =====================================================
+   FILTERING
+===================================================== */
+function applyFilters() {
+  const searchText = searchInput.value.toLowerCase().trim();
+  const categoryFilter = skillCategoryFilter.value;
+  const typeFilter = resourceTypeFilter.value;
+
+  const filtered = ALL_RESOURCES.filter(r => {
+    const matchesSearch =
+      !searchText ||
+      r.title?.toLowerCase().includes(searchText) ||
+      r.provider?.toLowerCase().includes(searchText) ||
+      r.skill_name?.toLowerCase().includes(searchText) ||
+      r.category_name?.toLowerCase().includes(searchText);
+
+    const matchesCategory =
+      !categoryFilter || r.category_name === categoryFilter;
+
+    const matchesType =
+      !typeFilter || r.resource_type === typeFilter;
+
+    return matchesSearch && matchesCategory && matchesType;
+  });
+
+  renderTable(filtered);
+}
+
+/* =====================================================
+   RENDER TABLE
+===================================================== */
+function renderTable(data) {
+  table.innerHTML = "";
+
+  if (!data.length) {
+    table.innerHTML = `
+      <tr>
+        <td colspan="5" class="text-center muted py-6">
+          No matching resources found
+        </td>
+      </tr>`;
+    return;
+  }
+
+  data.forEach(r => {
+    table.innerHTML += `
+      <tr>
+        <td>${r.title}</td>
+        <td>${r.resource_type}</td>
+        <td>${r.category_name || "-"}</td>
+        <td>${r.difficulty}</td>
+        <td class="space-x-2">
+          <button class="text-purple-600" onclick='viewRes(${JSON.stringify(r)})'>View</button>
+          <button class="text-blue-600" onclick='editRes(${JSON.stringify(r)})'>Edit</button>
+          <button class="text-red-600" onclick='deleteRes(${r.id})'>Delete</button>
+        </td>
+      </tr>`;
+  });
+}
+
+/* =====================================================
+   EDIT
+===================================================== */
+function editRes(r) {
+  editModal.classList.remove("hidden");
+
+  editId.value = r.id;
+  editTitle.value = r.title;
+  editType.value = r.resource_type;
+  editDifficulty.value = r.difficulty;
+  editDuration.value = r.duration;
+  editProvider.value = r.provider;
+  editUrl.value = r.url;
+  editDescription.value = r.description;
+  editSkill.value = r.skill_id;
+}
+
+function closeEdit() {
+  editModal.classList.add("hidden");
+}
+
+async function saveEdit() {
+  await fetch(`${API}/${editId.value}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      title: editTitle.value,
+      resource_type: editType.value,
+      skill_id: Number(editSkill.value),
+      difficulty: editDifficulty.value,
+      duration: editDuration.value,
+      provider: editProvider.value,
+      url: editUrl.value,
+      description: editDescription.value
+    })
+  });
+
+  closeEdit();
+  loadResources();
+}
+
+/* =====================================================
+   DELETE
+===================================================== */
+async function deleteRes(id) {
+  if (!confirm("Delete this resource?")) return;
+  await fetch(`${API}/${id}`, { method: "DELETE" });
+  loadResources();
+}
+
+/* =====================================================
+   CREATE
+===================================================== */
+function closeCreate() {
+  createModal.classList.add("hidden");
+}
+
+async function createResource() {
+  await fetch(API, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      title: createTitle.value,
+      resource_type: createType.value,
+      skill_id: Number(createSkill.value),
+      difficulty: createDifficulty.value,
+      duration: createDuration.value,
+      provider: createProvider.value,
+      url: createUrl.value,
+      description: createDescription.value
+    })
+  });
+
+  closeCreate();
+  loadResources();
+}
+
+/* =====================================================
+   EVENTS
+===================================================== */
+searchBtn.onclick = applyFilters;
+clearBtn.onclick = () => {
+  searchInput.value = "";
+  skillCategoryFilter.value = "";
+  resourceTypeFilter.value = "";
+  applyFilters();
+};
+
+skillCategoryFilter.onchange = applyFilters;
+resourceTypeFilter.onchange = applyFilters;
+
+/* =====================================================
+   LOGOUT
+===================================================== */
+logoutBtn.onclick = e => {
+  e.preventDefault();
+  if (confirm("Logout?")) {
+    localStorage.clear();
+    window.location.href = "../index.html";
+  }
+};
+
+/* =====================================================
+   INIT
+===================================================== */
+document.addEventListener("DOMContentLoaded", () => {
+  loadResourceTypes();
+  loadSkills();
+  loadResources();
+});
+</script>
+
+
+
+
+
+</body>
+</html>

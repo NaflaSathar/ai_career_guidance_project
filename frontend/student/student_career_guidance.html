@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Career Guidance</title>
+
+<!-- Tailwind CDN -->
+<script src="https://cdn.tailwindcss.com"></script>
+
+<!-- Custom Animations -->
+<style>
+.fade-in {
+  animation: fadeIn 0.8s ease-out forwards;
+}
+.slide-up {
+  animation: slideUp 0.8s ease-out forwards;
+}
+.count-animate {
+  transition: all 0.6s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+</style>
+</head>
+
+<body class="min-h-screen bg-gradient-to-br from-purple-50 via-white to-indigo-50">
+
+<!-- ================= HEADER ================= -->
+<header class="p-6 bg-white shadow flex justify-between items-center">
+  <h1 class="text-2xl font-bold text-purple-700">
+    AI Career Guidance
+  </h1>
+  <nav class="space-x-6">
+    <a href="student_home.html" class="text-gray-600 hover:text-purple-600">Home</a>
+    <a href="login.html" class="text-gray-600 hover:text-purple-600">Logout</a>
+  </nav>
+</header>
+
+<!-- ================= MAIN ================= -->
+<main class="max-w-6xl mx-auto p-6">
+
+  <!-- PAGE TITLE -->
+  <div class="text-center mb-10 fade-in">
+    <h2 class="text-3xl font-bold text-gray-800">Career Guidance</h2>
+    <p class="text-gray-600 mt-2 text-lg">
+      Choose an action to continue: follow a roadmap or review your progress
+    </p>
+  </div>
+
+  <!-- ================= TOP SUMMARY BAR ================= -->
+  <section class="bg-white rounded-2xl shadow border border-gray-200 p-6 mb-10 slide-up">
+
+    <div class="flex items-center justify-between mb-6">
+      <div>
+        <h3 class="text-lg font-semibold text-gray-800">
+          Your Guidance Overview
+        </h3>
+        <p class="text-gray-600 mt-1">
+          Quick access to your learning roadmaps and progress reports.
+        </p>
+      </div>
+
+      <div class="text-sm text-gray-500">
+        <span id="nextAction">No active roadmap.</span>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+
+      <!-- Active Roadmaps -->
+      <div class="bg-purple-50 rounded-xl p-5 text-center hover:shadow transition">
+        <div class="text-sm text-gray-500 mb-1">Active Roadmaps</div>
+        <div id="metricRoadmaps"
+             class="text-3xl font-semibold text-gray-800 count-animate">
+          0
+        </div>
+      </div>
+
+      <!-- Completed Items -->
+      <div class="bg-purple-50 rounded-xl p-5 text-center hover:shadow transition">
+        <div class="text-sm text-gray-500 mb-1">Completed Items</div>
+        <div id="metricCompleted"
+             class="text-3xl font-semibold text-gray-800 count-animate">
+          0
+        </div>
+      </div>
+
+      <!-- Ongoing Courses -->
+      <div class="bg-purple-50 rounded-xl p-5 text-center hover:shadow transition">
+        <div class="text-sm text-gray-500 mb-1">Ongoing Courses</div>
+        <div id="metricCourses"
+             class="text-3xl font-semibold text-gray-800 count-animate">
+          0
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ================= ACTION CARDS ================= -->
+  <section class="grid grid-cols-1 md:grid-cols-2 gap-8 slide-up">
+
+    <!-- ROADMAP CARD -->
+    <div class="bg-white rounded-2xl shadow border p-6 hover:shadow-lg transition">
+      <h3 class="text-xl font-semibold text-gray-800 mb-2">Roadmap</h3>
+      <p class="text-gray-600 mb-4">
+        Generate or continue a personalized learning roadmap based on your latest career analysis.
+      </p>
+
+      <ul class="text-sm text-gray-600 space-y-2 mb-6">
+        <li>• Auto-generated tasks mapped to required skills</li>
+        <li>• Estimated duration per task</li>
+        <li>• Track progress skill-wise</li>
+      </ul>
+
+      <div class="flex gap-4">
+        <a href="student_roadmap.html"
+           class="px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition">
+          Open Roadmap
+        </a>
+
+        <button id="generateRoadmapBtn"
+                class="px-6 py-2 border border-purple-600 text-purple-600 rounded-lg hover:bg-purple-50 transition">
+          Generate New
+        </button>
+      </div>
+    </div>
+
+    <!-- PROGRESS CARD -->
+    <div class="bg-white rounded-2xl shadow border p-6 hover:shadow-lg transition">
+      <h3 class="text-xl font-semibold text-gray-800 mb-2">Progress Tracking</h3>
+      <p class="text-gray-600 mb-4">
+        Visualize weekly and monthly improvements in skills and completed courses.
+      </p>
+
+      <ul class="text-sm text-gray-600 space-y-2 mb-6">
+        <li>• Weekly & monthly charts</li>
+        <li>• Completed vs ongoing courses</li>
+        <li>• Skill-wise analytics</li>
+      </ul>
+
+      <div class="flex gap-4">
+        <a href="student_progress.html"
+           class="px-6 py-2 bg-white border border-purple-600 text-purple-600 rounded-lg hover:bg-purple-50 transition">
+          View Progress
+        </a>
+
+        <button onclick="loadSummary()"
+                class="px-6 py-2 border rounded-lg hover:shadow transition">
+          Refresh Data
+        </button>
+      </div>
+    </div>
+
+  </section>
+</main>
+
+<!-- ================= FOOTER ================= -->
+<footer class="p-6 text-center text-gray-500 mt-10">
+  © 2025 AI Career Guidance & Skill Gap Analysis System
+</footer>
+
+<!-- ================= JAVASCRIPT ================= -->
+<script>
+const API_BASE = "http://127.0.0.1:8000";
+const userId = localStorage.getItem("user_id");
+
+const metricRoadmaps = document.getElementById("metricRoadmaps");
+const metricCompleted = document.getElementById("metricCompleted");
+const metricCourses = document.getElementById("metricCourses");
+const nextAction = document.getElementById("nextAction");
+
+if (!userId) {
+  alert("Please login again");
+  window.location.href = "login.html";
+}
+
+async function loadSummary() {
+  try {
+    const res = await fetch(
+      `${API_BASE}/api/career-guidance/summary?user_id=${userId}`,
+      { cache: "no-store" }
+    );
+
+    const data = await res.json();
+    console.log("Career Guidance Summary:", data);
+
+    metricRoadmaps.textContent = data.roadmaps;
+    metricCompleted.textContent = data.completed_items;
+    metricCourses.textContent = data.ongoing_courses;
+    nextAction.textContent = data.next_action;
+
+  } catch (err) {
+    console.error(err);
+    metricRoadmaps.textContent = 0;
+    metricCompleted.textContent = 0;
+    metricCourses.textContent = 0;
+    nextAction.textContent = "No active roadmap.";
+  }
+}
+
+loadSummary();
+</script>
+
+
+
+
+</body>
+</html>

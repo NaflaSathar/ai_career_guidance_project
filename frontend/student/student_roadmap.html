@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Roadmaps — AI Career Guidance</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    .scroll-list { max-height: 56vh; overflow: auto; }
+    .muted { color: #6b7280; }
+    .completed-item { opacity: 0.7; text-decoration: line-through; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade {
+      animation: fadeUp 0.6s ease-out forwards;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen bg-gradient-to-br from-purple-50 via-white to-indigo-50">
+
+<div class="flex min-h-screen">
+
+  <!-- SIDEBAR -->
+  <aside class="w-64 bg-white text-gray-800 p-6 shrink-0 border-r-2 border-gray-200 min-h-screen">
+    <h2 class="text-xl font-extrabold mb-10 tracking-widest text-purple-700 uppercase">
+      Student Panel
+    </h2>
+
+    <nav class="space-y-3">
+      <a href="student_home.html" class="flex items-center gap-3 px-4 py-2 rounded-lg hover:bg-purple-100">
+        <span class="text-purple-700">🏠</span> Home
+      </a>
+      <a href="profile.html" class="flex items-center gap-3 px-4 py-2 rounded-lg hover:bg-purple-100">
+        <span class="text-purple-700">👤</span> Profile
+      </a>
+      <a href="student_career_analysis.html" class="flex items-center gap-3 px-4 py-2 rounded-lg hover:bg-purple-100">
+        <span class="text-purple-700">📊</span> Career Analysis
+      </a>
+      <a href="student_roadmap.html" class="flex items-center gap-3 px-4 py-2 rounded-lg bg-gray-200 font-semibold">
+        <span class="text-purple-700">🗺️</span> Roadmap
+      </a>
+      <a href="student_progress.html" class="flex items-center gap-3 px-4 py-2 rounded-lg hover:bg-purple-100">
+        <span class="text-purple-700">📈</span> Progress
+      </a>
+      <a href="student_notification.html" class="flex items-center gap-3 px-4 py-2 rounded-lg hover:bg-purple-100">
+        <span class="text-purple-700">🔔</span> Notifications
+      </a>
+    </nav>
+  </aside>
+
+  <!-- CONTENT -->
+  <div class="flex-1 flex flex-col">
+
+    <!-- HEADER -->
+    <header class="p-6 flex justify-between items-center bg-white shadow">
+      <h1 class="text-2xl font-bold text-purple-700">AI Career Guidance</h1>
+      <nav class="space-x-6">
+        <a href="student_home.html" class="text-gray-700 hover:text-purple-600">Home</a>
+        <a href="login.html" class="text-gray-700 hover:text-purple-600">Logout</a>
+      </nav>
+    </header>
+
+    <!-- TITLE -->
+    <div class="text-center mt-8 mb-6">
+      <h2 class="text-3xl font-bold text-gray-800">Roadmaps</h2>
+      <p class="text-gray-600 mt-2 text-lg">
+        Generate a new roadmap from your latest analysis or continue an existing one.
+      </p>
+    </div>
+
+    <main class="flex-grow p-6 max-w-5xl mx-auto w-full">
+
+      <!-- ================= ROADMAP OVERVIEW (ADDED) ================= -->
+      <section class="bg-white rounded-2xl shadow border border-gray-200 p-6 mb-8 animate-fade">
+
+        <div class="flex items-center justify-between mb-5">
+          <div>
+            <h3 class="text-lg font-semibold text-gray-800">Roadmap Overview</h3>
+            <p class="text-gray-600 mt-1">
+              Snapshot of your roadmap activity and learning progress.
+            </p>
+          </div>
+          <div class="text-sm text-gray-500" id="overviewNextAction">
+            No active roadmap.
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-purple-50 rounded-xl p-5 text-center">
+            <div class="text-sm text-gray-500">Active Roadmaps</div>
+            <div id="ovRoadmaps" class="text-3xl font-semibold">0</div>
+          </div>
+          <div class="bg-purple-50 rounded-xl p-5 text-center">
+            <div class="text-sm text-gray-500">Completed Items</div>
+            <div id="ovCompleted" class="text-3xl font-semibold">0</div>
+          </div>
+          <div class="bg-purple-50 rounded-xl p-5 text-center">
+            <div class="text-sm text-gray-500">Ongoing Courses</div>
+            <div id="ovCourses" class="text-3xl font-semibold">0</div>
+          </div>
+        </div>
+      </section>
+      <!-- ============================================================= -->
+
+      <!-- CONTROLS -->
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+        <div class="flex items-center gap-3">
+          <button id="generateBtn" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
+            Generate New Roadmap
+          </button>
+          <button id="refreshBtn" class="px-4 py-2 bg-white border rounded-lg hover:shadow">
+            Refresh
+          </button>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <label class="text-sm text-gray-600">Filter</label>
+          <select id="filterSelect" class="px-3 py-2 border rounded-lg">
+            <option value="all">All</option>
+            <option value="active">Active</option>
+            <option value="completed">Completed</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- EXISTING GRID (UNCHANGED) -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        <!-- LEFT -->
+        <section class="bg-white rounded-2xl shadow border p-4 lg:col-span-1">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-semibold text-gray-800">Your Roadmaps</h3>
+            <span id="roadmapCount" class="text-sm muted">0</span>
+          </div>
+          <div id="roadmapsList" class="divide-y scroll-list"></div>
+          <div id="roadmapsEmpty" class="p-4 text-center text-gray-500 hidden">
+            No roadmaps found.
+          </div>
+        </section>
+
+        <!-- RIGHT -->
+        <section class="bg-white rounded-2xl shadow border p-6 lg:col-span-2">
+          <h3 id="activeRoadmapTitle" class="text-xl font-semibold text-gray-800">
+            Select a roadmap
+          </h3>
+          <p id="activeRoadmapMeta" class="text-sm text-gray-500 mt-1">
+            Open a roadmap to view items and progress.
+          </p>
+          <div class="mt-4 w-full bg-gray-100 rounded-full h-3">
+            <div id="progressBar" class="h-3 bg-purple-600 rounded-full" style="width:0%"></div>
+          </div>
+          <div class="text-sm mt-1">Progress: <span id="progressPercent">0%</span></div>
+
+          <hr class="my-4" />
+          <div id="itemsContainer">
+            <div id="itemsEmpty" class="text-gray-500">
+              Open or generate a roadmap to view items.
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="p-6 text-center text-gray-600">
+      © 2025 AI Career Guidance & Skill Gap Analysis System
+    </footer>
+  </div>
+</div>
+
+<!-- ================= OVERVIEW JS ================= -->
+<script>
+/* ================= CONFIG ================= */
+const API_BASE = "http://127.0.0.1:8000";
+const userId = localStorage.getItem("user_id");
+
+if (!userId) {
+  alert("Please login again");
+  window.location.href = "login.html";
+}
+
+/* ================= KPI ELEMENTS ================= */
+const ovRoadmaps = document.getElementById("ovRoadmaps");
+const ovCompleted = document.getElementById("ovCompleted");
+const ovCourses = document.getElementById("ovCourses");
+const overviewNextAction = document.getElementById("overviewNextAction");
+
+/* ================= ANIMATION ================= */
+function animateCount(el, target) {
+  let start = 0;
+  const step = Math.max(1, Math.ceil(target / 30));
+  const interval = setInterval(() => {
+    start += step;
+    if (start >= target) {
+      el.textContent = target;
+      clearInterval(interval);
+    } else {
+      el.textContent = start;
+    }
+  }, 20);
+}
+
+/* ================= LOAD KPI OVERVIEW ================= */
+async function loadRoadmapOverview() {
+  try {
+    const res = await fetch(
+      `${API_BASE}/api/career-guidance/summary?user_id=${userId}`,
+      { cache: "no-store" }
+    );
+
+    if (!res.ok) throw new Error("Failed summary");
+
+    const data = await res.json();
+
+    animateCount(ovRoadmaps, data.roadmaps || 0);
+    animateCount(ovCompleted, data.completed_items || 0);
+    animateCount(ovCourses, data.ongoing_courses || 0);
+
+    overviewNextAction.textContent =
+      data.next_action || "No active roadmap.";
+
+  } catch (err) {
+    console.error("Overview error:", err);
+    ovRoadmaps.textContent = "0";
+    ovCompleted.textContent = "0";
+    ovCourses.textContent = "0";
+    overviewNextAction.textContent = "No active roadmap.";
+  }
+}
+
+/* ================= ROADMAP LIST ================= */
+const roadmapsList = document.getElementById("roadmapsList");
+const roadmapsEmpty = document.getElementById("roadmapsEmpty");
+
+async function loadRoadmaps() {
+  try {
+    const status = filterSelect.value; // all | active | completed
+    const res = await fetch(
+      `${API_BASE}/api/career-guidance/roadmaps?user_id=${userId}&status=${status}`
+    );
+
+    if (!res.ok) throw new Error();
+
+    const data = await res.json();
+    roadmapsList.innerHTML = "";
+
+    if (!data.length) {
+      roadmapsEmpty.classList.remove("hidden");
+      return;
+    }
+
+    roadmapsEmpty.classList.add("hidden");
+
+    data.forEach(r => {
+      const row = document.createElement("div");
+      row.className =
+        "p-3 mb-2 border rounded-lg cursor-pointer hover:bg-purple-50";
+
+      const statusBadge =
+        r.status === "completed"
+          ? `<span class="text-xs px-2 py-1 rounded bg-green-100 text-green-700">Completed</span>`
+          : `<span class="text-xs px-2 py-1 rounded bg-blue-100 text-blue-700">Active</span>`;
+
+      row.innerHTML = `
+        <div class="flex justify-between items-center">
+          <div>
+            <div class="font-semibold">${r.title}</div>
+            <div class="text-sm text-gray-500">
+              Progress: ${r.progress || 0}%
+            </div>
+          </div>
+          ${statusBadge}
+        </div>
+      `;
+
+      row.onclick = () => loadRoadmapDetails(r.roadmap_id, r.status);
+      roadmapsList.appendChild(row);
+    });
+
+  } catch (err) {
+    console.error("Failed to load roadmaps", err);
+    roadmapsEmpty.classList.remove("hidden");
+  }
+}
+
+/* ================= FILTER CHANGE ================= */
+filterSelect.addEventListener("change", loadRoadmaps);
+/* ================= ROADMAP DETAILS ================= */
+const itemsContainer = document.getElementById("itemsContainer");
+const activeRoadmapTitle = document.getElementById("activeRoadmapTitle");
+const progressBar = document.getElementById("progressBar");
+const progressPercent = document.getElementById("progressPercent");
+
+
+async function loadRoadmapDetails(roadmapId, status) {
+  try {
+    const res = await fetch(
+      `${API_BASE}/api/career-guidance/roadmaps/${roadmapId}`,
+      { cache: "no-store" }
+    );
+
+    if (!res.ok) throw new Error("API error");
+
+    const data = await res.json();
+
+    itemsContainer.innerHTML = "";
+    activeRoadmapTitle.textContent = data.title || "Roadmap Details";
+
+    // Progress (simple resource-based progress for now)
+    let total = 0;
+    let completed = 1;
+
+    data.skills.forEach(skill => {
+      const skillBlock = document.createElement("div");
+      skillBlock.className = "mb-6";
+
+      skillBlock.innerHTML = `
+        <h3 class="text-lg font-bold mb-3">${skill.skill_name}</h3>
+      `;
+
+      skill.resources.forEach(resource => {
+  total++;
+
+  if (resource.progress_status === "completed") {
+    completed++;
+  }
+
+  const resourceRow = document.createElement("div");
+  resourceRow.className =
+    "ml-4 p-3 border rounded-lg mb-2 flex justify-between items-center";
+
+  resourceRow.innerHTML = `
+    <div>
+      <a href="${resource.url}" target="_blank"
+         class="text-purple-600 font-semibold underline">
+        ${resource.title}
+      </a>
+      <div class="text-sm text-gray-500">
+        Type: ${resource.type} • Duration: ${resource.duration} hrs
+      </div>
+    </div>
+    <span class="text-xs px-2 py-1 rounded ${
+      resource.progress_status === "completed"
+        ? "bg-green-100 text-green-700"
+        : "bg-gray-100"
+    }">
+      ${resource.progress_status || "not started"}
+    </span>
+  `;
+
+  skillBlock.appendChild(resourceRow);
+});
+
+
+      itemsContainer.appendChild(skillBlock);
+    });
+
+    const percent = total ? Math.round((completed / total) * 100) : 0;
+    progressBar.style.width = percent + "%";
+    progressPercent.textContent = percent + "%";
+
+  } catch (err) {
+    console.error("Roadmap details error:", err);
+    itemsContainer.innerHTML =
+      "<p class='text-gray-500'>Failed to load roadmap details</p>";
+  }
+}
+
+
+/* ================= INITIAL LOAD ================= */
+loadRoadmapOverview();
+loadRoadmaps();
+</script>
+
+
+
+
+</body>
+</html>

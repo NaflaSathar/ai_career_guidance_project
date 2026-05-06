@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Progress Dashboard — AI Career Guidance</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+.card{
+  background:#fff;
+  border-radius:16px;
+  border:1px solid #e5e7eb;
+  box-shadow:0 10px 25px rgba(15,23,42,.08)
+}
+.muted{color:#6b7280}
+.chart-sm{height:220px}
+.chart-md{height:300px}
+canvas{width:100%!important;height:100%!important}
+</style>
+</head>
+
+<body class="min-h-screen bg-gradient-to-br from-purple-50 via-white to-indigo-50">
+<div class="flex min-h-screen">
+
+<!-- SIDEBAR -->
+<aside class="w-64 bg-white p-6 border-r">
+  <h2 class="text-xl font-extrabold tracking-widest text-purple-700 uppercase mb-10">
+    Student Panel
+  </h2>
+  <nav class="space-y-3">
+    <a href="student_home.html" class="block px-4 py-2 rounded-lg hover:bg-purple-100">🏠 Home</a>
+    <a href="profile.html" class="block px-4 py-2 rounded-lg hover:bg-purple-100">👤 Profile</a>
+    <a href="student_career_analysis.html" class="block px-4 py-2 rounded-lg hover:bg-purple-100">📊 Career Analysis</a>
+    <a href="student_roadmap.html" class="block px-4 py-2 rounded-lg hover:bg-purple-100">🗺️ Roadmap</a>
+    <a href="student_progress.html" class="block px-4 py-2 rounded-lg bg-gray-200 font-semibold">📈 Progress</a>
+  </nav>
+</aside>
+
+<!-- CONTENT -->
+<div class="flex-1 flex flex-col">
+
+<header class="p-6 bg-white shadow flex justify-between">
+  <h1 class="text-2xl font-bold text-purple-700">AI Career Guidance</h1>
+  <nav class="space-x-6">
+    <a href="student_home.html">Home</a>
+    <a href="login.html">Logout</a>
+  </nav>
+</header>
+
+<div class="px-10 pt-8">
+  <h2 class="text-3xl font-bold text-gray-800">Progress Dashboard</h2>
+  <p class="text-gray-600">Track your learning journey</p>
+</div>
+
+<main class="px-10 py-6 space-y-8">
+
+<!-- ================= SUMMARY ================= -->
+<section class="grid grid-cols-1 md:grid-cols-4 gap-6">
+  <div class="card p-6">
+    <div class="muted text-sm">Total Hours Learned</div>
+    <div id="hoursLearned" class="text-3xl font-bold">—</div>
+  </div>
+  <div class="card p-6">
+    <div class="muted text-sm">Courses Completed</div>
+    <div id="coursesCompleted" class="text-3xl font-bold">—</div>
+  </div>
+  <div class="card p-6">
+    <div class="muted text-sm">Skills Improved</div>
+    <div id="skillsImproved" class="text-3xl font-bold">—</div>
+  </div>
+  <div class="card p-6 bg-gradient-to-r from-blue-500 to-cyan-500 text-white">
+    <div class="text-sm opacity-90">Current Readiness</div>
+    <div id="readiness" class="text-3xl font-bold">—%</div>
+  </div>
+</section>
+
+<!-- ================= CHARTS ================= -->
+<section class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+
+<div class="card p-6">
+  <div class="flex justify-between mb-3">
+    <h3 class="font-semibold">Skill Progress Over Time</h3>
+    <select id="skillRange" class="border rounded px-2 py-1">
+      <option value="weekly">Weekly</option>
+      <option value="monthly">Monthly</option>
+    </select>
+  </div>
+  <div class="chart-md">
+    <canvas id="skillChart"></canvas>
+  </div>
+</div>
+
+<div class="card p-6">
+  <div class="flex justify-between mb-3">
+    <h3 class="font-semibold">Job Role Readiness Trend</h3>
+    <select id="readinessRange" class="border rounded px-2 py-1">
+      <option value="weekly">Weekly</option>
+      <option value="monthly">Monthly</option>
+    </select>
+  </div>
+  <div class="chart-md">
+    <canvas id="readinessChart"></canvas>
+  </div>
+</div>
+
+</section>
+
+<!-- ================= DONUT + INSIGHTS ================= -->
+<section class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+
+<div class="card p-6">
+  <h3 class="font-semibold mb-4">Course Status Breakdown</h3>
+  <div class="chart-sm">
+    <canvas id="courseDonut"></canvas>
+  </div>
+</div>
+
+<div class="card p-6">
+  <h3 class="font-semibold mb-4">Learning Insights</h3>
+  <ul id="insights" class="space-y-3 text-sm"></ul>
+</div>
+
+</section>
+
+<!-- ================= RECENT COURSES ================= -->
+<section class="card p-6">
+  <h3 class="font-semibold mb-4">Recent Course Activity</h3>
+  <table class="w-full text-sm">
+    <thead class="text-gray-500 border-b">
+      <tr>
+        <th class="text-left">Course</th>
+        <th>Skill</th>
+        <th>Status</th>
+        <th>Progress</th>
+        <th>Time</th>
+      </tr>
+    </thead>
+    <tbody id="recentCourses" class="divide-y"></tbody>
+  </table>
+</section>
+
+</main>
+
+<footer class="p-6 text-center text-gray-600">
+© 2025 AI Career Guidance & Skill Gap Analysis System
+</footer>
+
+</div>
+</div>
+
+<script>
+/* =====================================================
+   SESSION & CONFIG
+===================================================== */
+const USER_ID = localStorage.getItem("user_id");
+if (!USER_ID) {
+  alert("Session expired. Please login again.");
+  window.location.href = "login.html";
+}
+
+const BASE = "http://127.0.0.1:8000";
+
+/* =====================================================
+   DOM REFERENCES
+===================================================== */
+const hoursLearned = document.getElementById("hoursLearned");
+const coursesCompleted = document.getElementById("coursesCompleted");
+const skillsImproved = document.getElementById("skillsImproved");
+const readiness = document.getElementById("readiness");
+
+const skillChartEl = document.getElementById("skillChart");
+const readinessChartEl = document.getElementById("readinessChart");
+const courseDonutEl = document.getElementById("courseDonut");
+
+const skillRange = document.getElementById("skillRange");
+const readinessRange = document.getElementById("readinessRange");
+
+const recentCourses = document.getElementById("recentCourses");
+const insightsEl = document.getElementById("insights");
+
+/* =====================================================
+   CHART INSTANCES
+===================================================== */
+let skillChart = null;
+let readinessChart = null;
+let donutChart = null;
+
+/* =====================================================
+   SUMMARY
+===================================================== */
+async function loadSummary() {
+  try {
+    const res = await fetch(
+      `${BASE}/api/progress/summary?user_id=${USER_ID}`
+    );
+    const d = await res.json();
+
+    hoursLearned.textContent = d.total_hours;
+    coursesCompleted.textContent = d.courses_completed;
+    skillsImproved.textContent = d.skills_improved;
+    readiness.textContent = d.readiness + "%";
+
+    renderInsights(d);
+  } catch (err) {
+    console.error("Summary error:", err);
+  }
+}
+
+/* =====================================================
+   SKILL TREND
+===================================================== */
+async function loadSkillTrend(range) {
+  try {
+    const res = await fetch(
+      `${BASE}/api/progress/skill-trends?user_id=${USER_ID}&range=${range}`
+    );
+    const d = await res.json();
+
+    if (skillChart) skillChart.destroy();
+
+    skillChart = new Chart(skillChartEl, {
+      type: "line",
+      data: {
+        labels: d.labels,
+        datasets: d.datasets
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { position: "bottom" }
+        },
+        scales: {
+          y: { beginAtZero: true, max: 100 }
+        }
+      }
+    });
+  } catch (err) {
+    console.error("Skill trend error:", err);
+  }
+}
+
+/* =====================================================
+   READINESS TREND
+===================================================== */
+async function loadReadinessTrend(range) {
+  try {
+    const res = await fetch(
+      `${BASE}/api/progress/readiness-trend?user_id=${USER_ID}&range=${range}`
+    );
+    const d = await res.json();
+
+    if (readinessChart) readinessChart.destroy();
+
+    readinessChart = new Chart(readinessChartEl, {
+      type: "line",
+      data: {
+        labels: d.labels,
+        datasets: [
+          {
+            label: "Readiness %",
+            data: d.values,
+            borderWidth: 3,
+            tension: 0.4,
+            fill: false
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        scales: {
+          y: { beginAtZero: true, max: 100 }
+        }
+      }
+    });
+  } catch (err) {
+    console.error("Readiness trend error:", err);
+  }
+}
+
+/* =====================================================
+   COURSE STATUS DONUT
+===================================================== */
+async function loadDonut() {
+  try {
+    const res = await fetch(
+      `${BASE}/api/progress/course-status?user_id=${USER_ID}`
+    );
+    const d = await res.json();
+
+    if (donutChart) donutChart.destroy();
+
+    donutChart = new Chart(courseDonutEl, {
+      type: "doughnut",
+      data: {
+        labels: d.labels,
+        datasets: [
+          {
+            data: d.values
+          }
+        ]
+      },
+      options: {
+        cutout: "65%",
+        plugins: {
+          legend: { position: "bottom" }
+        }
+      }
+    });
+  } catch (err) {
+    console.error("Donut error:", err);
+  }
+}
+
+/* =====================================================
+   RECENT COURSES
+===================================================== */
+async function loadRecentCourses() {
+  try {
+    const res = await fetch(
+      `${BASE}/api/progress/recent-courses?user_id=${USER_ID}`
+    );
+    const list = await res.json();
+
+    recentCourses.innerHTML = "";
+
+    list.forEach(c => {
+      recentCourses.innerHTML += `
+        <tr>
+          <td class="py-3 font-medium">${c.title}</td>
+          <td>${c.skill}</td>
+          <td>
+            <span class="px-2 py-1 rounded text-xs
+              ${c.status === "Completed"
+                ? "bg-green-100 text-green-600"
+                : "bg-blue-100 text-blue-600"}">
+              ${c.status}
+            </span>
+          </td>
+          <td>
+            <div class="w-full bg-gray-200 h-2 rounded">
+              <div
+                class="${c.status === "Completed"
+                  ? "bg-green-500"
+                  : "bg-blue-500"} h-2 rounded"
+                style="width:${c.progress}%">
+              </div>
+            </div>
+          </td>
+          <td>${c.time_spent}h</td>
+        </tr>
+      `;
+    });
+  } catch (err) {
+    console.error("Recent courses error:", err);
+  }
+}
+
+/* =====================================================
+   INSIGHTS
+===================================================== */
+function renderInsights(d) {
+  insightsEl.innerHTML = "";
+
+  if (d.readiness >= 75) {
+    insightsEl.innerHTML += `<li>✅ You are job-ready for entry-level roles.</li>`;
+  } else {
+    insightsEl.innerHTML += `<li>📈 Keep improving skills to increase readiness.</li>`;
+  }
+
+  insightsEl.innerHTML += `
+    <li>⏱️ Total learning hours: ${d.total_hours}</li>
+    <li>📘 Courses completed: ${d.courses_completed}</li>
+    <li>🧠 Skills improved: ${d.skills_improved}</li>
+  `;
+}
+
+/* =====================================================
+   INIT
+===================================================== */
+loadSummary();
+loadSkillTrend("weekly");
+loadReadinessTrend("weekly");
+loadDonut();
+loadRecentCourses();
+
+/* =====================================================
+   EVENTS
+===================================================== */
+skillRange.addEventListener("change", e => {
+  loadSkillTrend(e.target.value);
+});
+
+readinessRange.addEventListener("change", e => {
+  loadReadinessTrend(e.target.value);
+});
+</script>
+
+</body>
+</html>

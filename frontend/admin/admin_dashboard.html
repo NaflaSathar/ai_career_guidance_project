@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Admin Dashboard — AI Career Guidance</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    .card{background:#fff;border-radius:14px;border:1px solid #e6e6ea;box-shadow:0 6px 18px rgba(15,23,42,.04)}
+    .chart-lg{height:320px}.chart-md{height:220px}
+    .muted{color:#6b7280}.scroll-list{max-height:320px;overflow:auto}
+    .sidebar{width:280px}
+    .menu-item{display:flex;gap:14px;align-items:center;padding:12px 16px;border-radius:12px;font-weight:500}
+    .menu-item:hover{background:#f3f4f6}
+    .menu-item.active{background:#ede9fe;color:#6d28d9}
+  </style>
+</head>
+
+<body class="min-h-screen bg-gradient-to-br from-purple-50 via-white to-indigo-50">
+
+<div class="flex min-h-screen">
+
+<!-- ================= SIDEBAR ================= -->
+<aside class="sidebar bg-white border-r flex flex-col">
+  <div class="p-5">
+    <div class="font-semibold">Admin</div>
+    <div class="text-xs muted">AI Career Guidance</div>
+  </div>
+
+  <nav class="px-4 space-y-1 flex-1">
+    <a class="menu-item active" href="admin_dashboard.html">Dashboard</a>
+    <a class="menu-item" href="admin_notifications.html">Notifications</a>
+    <a class="menu-item" href="admin_job_role_management.html">Job Role Management</a>
+    <a class="menu-item" href="admin_skill_catalog.html">Skill Catalog</a>
+    <a class="menu-item" href="admin_student_management.html">Student Management</a>
+    <a class="menu-item" href="admin_resource_management.html">Resource Management</a>
+    <a class="menu-item" href="admin_analytics.html">Analytics</a>
+    <a class="menu-item" href="admin_settings.html">Settings</a>
+
+    <!-- LOGOUT MOVED HERE -->
+    <a id="logoutBtn" class="menu-item text-red-600" href="#">Logout</a>
+  </nav>
+</aside>
+
+<!-- ================= MAIN ================= -->
+<main class="flex-1 p-6 max-w-7xl mx-auto">
+
+<!-- ================= STATS ================= -->
+<section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 mb-6">
+  <div class="card p-5"><div class="text-sm muted">Total Students</div><div id="totalStudents" class="text-3xl font-bold">—</div></div>
+  <div class="card p-5"><div class="text-sm muted">Total Job Roles</div><div id="totalRoles" class="text-3xl font-bold">—</div></div>
+  <div class="card p-5"><div class="text-sm muted">Average Readiness</div><div id="avgReadiness" class="text-3xl font-bold">—</div></div>
+  <div class="card p-5"><div class="text-sm muted">Top Preferred Role</div><div id="topRole" class="font-semibold">—</div></div>
+  <div class="card p-5"><div class="text-sm muted">Most Skill-Gap Role</div><div id="skillGapRole" class="font-semibold">—</div></div>
+</section>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+<!-- ================= LEFT ================= -->
+<div class="lg:col-span-2 space-y-6">
+
+<div class="card p-5">
+  <div class="flex justify-between items-center mb-4">
+    <div>
+      <h2 class="font-semibold">Students Enrolled</h2>
+      <p class="text-sm muted">Weekly / Monthly view</p>
+    </div>
+    <div class="flex gap-2">
+      <button id="weeklyBtn" class="px-3 py-1 rounded bg-purple-600 text-white text-sm">Weekly</button>
+      <button id="monthlyBtn" class="px-3 py-1 rounded border text-sm">Monthly</button>
+      <button id="refreshEnroll" class="px-3 py-1 rounded border text-sm">Refresh</button>
+    </div>
+  </div>
+  <div class="chart-lg"><canvas id="enrollmentChart"></canvas></div>
+</div>
+
+<div class="card p-5">
+  <div class="flex justify-between items-center mb-4">
+    <div>
+      <h2 class="font-semibold">Role Popularity</h2>
+      <p class="text-sm muted">Filtered by department</p>
+    </div>
+    <select id="deptFilter" class="border rounded px-3 py-1 text-sm">
+      <option value="">All Departments</option>
+    </select>
+  </div>
+  <div class="chart-md"><canvas id="roleChartCanvas"></canvas></div>
+</div>
+
+</div>
+
+<!-- ================= RIGHT ================= -->
+<aside class="space-y-6">
+
+<div class="card p-5">
+  <div class="flex justify-between items-center mb-3">
+    <h3 class="font-semibold">Last 5 Notifications</h3>
+    <button id="refreshNotifications" class="text-sm border px-2 py-1 rounded">Refresh</button>
+  </div>
+
+  <div id="notificationsList" class="scroll-list text-sm muted">
+    Loading notifications…
+  </div>
+
+  <div class="mt-4 text-right">
+    <a href="admin_notifications.html" class="text-sm text-purple-600 hover:underline">
+      View all notifications
+    </a>
+  </div>
+</div>
+
+<div class="card p-5">
+  <h3 class="font-semibold mb-3">Quick Insights</h3>
+  <ul class="text-sm space-y-2">
+    <li><strong id="weeklyEnrollCount">—</strong> students enrolled this week</li>
+    <li><strong id="monthlyEnrollCount">—</strong> students enrolled this month</li>
+    <li>Highest avg readiness role: <strong id="highestReadinessRole">—</strong></li>
+  </ul>
+</div>
+
+</aside>
+</div>
+</main>
+</div>
+
+<!-- ================= JS ================= -->
+<script>
+(function () {
+
+  /* ================= CONFIG ================= */
+  const BASE = "http://127.0.0.1:8000";
+
+  const API = {
+    summary: `${BASE}/api/admin/summary`,
+    enrollments: `${BASE}/api/analytics/enrollments`,
+    rolePopularity: `${BASE}/api/analytics/role_popularity`,
+    notifications: `${BASE}/api/notifications?limit=5`
+  };
+
+  const $ = id => document.getElementById(id);
+
+  /* ================= DOM ================= */
+  const enrollmentCanvas = $("enrollmentChart");
+  const roleCanvas = $("roleChartCanvas");
+  const notificationsList = $("notificationsList");
+
+  const weeklyBtn = $("weeklyBtn");
+  const monthlyBtn = $("monthlyBtn");
+  const refreshEnroll = $("refreshEnroll");
+  const refreshNotifications = $("refreshNotifications");
+
+  let enrollChart = null;
+  let roleChart = null;
+  let enrollRange = "weekly";
+  let enrollmentCache = null;
+
+  /* ================= FETCH ================= */
+  async function fetchJSON(url) {
+    const r = await fetch(url, { cache: "no-store" });
+    if (!r.ok) throw new Error(`${r.status} ${url}`);
+    return r.json();
+  }
+
+  /* ================= KPI SUMMARY ================= */
+  async function loadSummary() {
+    const d = await fetchJSON(API.summary);
+
+    $("totalStudents").textContent = d.total_students ?? 0;
+    $("totalRoles").textContent = d.total_roles ?? 0;
+    $("avgReadiness").textContent =
+      d.avg_readiness != null ? Math.round(d.avg_readiness) + "%" : "—";
+    $("topRole").textContent = d.top_role ?? "—";
+    $("skillGapRole").textContent = d.skill_gap_role ?? "—";
+    $("weeklyEnrollCount").textContent = d.weekly_enroll ?? "—";
+    $("monthlyEnrollCount").textContent = d.monthly_enroll ?? "—";
+    $("highestReadinessRole").textContent =
+      d.highest_readiness_role ?? "—";
+  }
+
+  /* ================= ENROLLMENT LINE CHART ================= */
+  async function loadEnrollment() {
+  // Fetch once, reuse
+  if (!enrollmentCache) {
+    enrollmentCache = await fetchJSON(API.enrollments);
+  }
+
+  const rows =
+    enrollRange === "weekly"
+      ? enrollmentCache.total.weekly
+      : enrollmentCache.total.monthly;
+
+  if (!rows || rows.length === 0) {
+    console.warn("No enrollment data");
+    return;
+  }
+
+  const labels = rows.map(r => r.period);
+  const values = rows.map(r => r.count);
+
+  // Calculate dynamic max (at least 3)
+  const maxValue = Math.max(...values, 3);
+
+  enrollChart?.destroy();
+  enrollChart = new Chart(enrollmentCanvas, {
+    type: "line",
+    data: {
+      labels,
+      datasets: [{
+        label: "Students Enrolled",
+        data: values,
+        borderColor: "#6366f1",
+        backgroundColor: "rgba(99,102,241,0.15)",
+        fill: true,
+        tension: 0.35,
+        pointRadius: 4,
+        pointHoverRadius: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        y: {
+          beginAtZero: true,
+          min: 0,
+          max: maxValue,
+          ticks: {
+            stepSize: 1,        // ✅ integer checkpoints
+            precision: 0,       // ✅ no decimals
+            callback: value =>
+              Number.isInteger(value) ? value : null
+          },
+          title: {
+            display: true,
+            text: "Students Enrolled"
+          }
+        },
+        x: {
+          title: {
+            display: true,
+            text: enrollRange === "weekly" ? "Day" : "Month"
+          }
+        }
+      },
+      plugins: {
+        legend: {
+          display: true
+        },
+        tooltip: {
+          callbacks: {
+            label: ctx => ` ${ctx.parsed.y} students`
+          }
+        }
+      }
+    }
+  });
+}
+
+
+  /* ================= ROLE POPULARITY PIE ================= */
+  async function loadRolePopularity() {
+    const data = await fetchJSON(API.rolePopularity);
+
+    roleChart?.destroy();
+    roleChart = new Chart(roleCanvas, {
+      type: "pie",
+      data: {
+        labels: data.map(d => d.role),
+        datasets: [{
+          data: data.map(d => d.count),
+          backgroundColor: [
+            "#6366f1",
+            "#22c55e",
+            "#f97316",
+            "#ef4444",
+            "#06b6d4",
+            "#a855f7"
+          ]
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false
+      }
+    });
+  }
+
+  /* ================= NOTIFICATIONS ================= */
+  async function loadNotifications() {
+    const data = await fetchJSON(API.notifications);
+    notificationsList.innerHTML = "";
+
+    data.forEach(n => {
+      const div = document.createElement("div");
+      div.className = "border-b pb-2 mb-2";
+      div.innerHTML = `
+        <strong>${n.title}</strong>
+        <div class="text-xs muted">${n.message || ""}</div>
+      `;
+      notificationsList.appendChild(div);
+    });
+  }
+
+  /* ================= EVENTS ================= */
+  weeklyBtn.onclick = () => {
+    enrollRange = "weekly";
+    weeklyBtn.classList.add("bg-purple-600", "text-white");
+    monthlyBtn.classList.remove("bg-purple-600", "text-white");
+    loadEnrollment();
+  };
+
+  monthlyBtn.onclick = () => {
+    enrollRange = "monthly";
+    monthlyBtn.classList.add("bg-purple-600", "text-white");
+    weeklyBtn.classList.remove("bg-purple-600", "text-white");
+    loadEnrollment();
+  };
+
+  refreshEnroll.onclick = () => {
+    enrollmentCache = null;
+    loadEnrollment();
+  };
+
+  refreshNotifications.onclick = loadNotifications;
+
+  $("logoutBtn").onclick = e => {
+    e.preventDefault();
+    localStorage.clear();
+    sessionStorage.clear();
+    window.location.href = "../login.html";
+  };
+
+  /* ================= INIT ================= */
+  (async () => {
+    await loadSummary();
+    await loadEnrollment();
+    await loadRolePopularity();
+    await loadNotifications();
+  })();
+
+})();
+</script>
+
+
+</body>
+</html>

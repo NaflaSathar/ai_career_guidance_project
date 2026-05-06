@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Job Role Management — Admin</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    .menu-item { display:flex; padding:12px 16px; border-radius:12px; font-weight:500; }
+    .menu-item:hover { background:#f3f4f6; }
+    .menu-item.active { background:#ede9fe; color:#6d28d9; }
+    .card { background:#fff; border-radius:12px; border:1px solid #e6e6ea; box-shadow:0 6px 18px rgba(15,23,42,.04); }
+  </style>
+</head>
+
+<body class="min-h-screen bg-gradient-to-br from-purple-50 via-white to-indigo-50">
+
+<div class="flex min-h-screen">
+
+<!-- ================= SIDEBAR ================= -->
+<aside class="w-[280px] bg-white border-r flex flex-col">
+  <div class="p-5">
+    <div class="font-semibold">Admin</div>
+    <div class="text-xs text-gray-500">AI Career Guidance</div>
+  </div>
+
+  <nav class="px-4 space-y-1 flex-1">
+    <a href="admin_dashboard.html" class="menu-item">Dashboard</a>
+    <a href="admin_notifications.html" class="menu-item">Notifications</a>
+    <a href="admin_job_role_management.html" class="menu-item active">Job Role Management</a>
+    <a href="admin_skill_catalog.html" class="menu-item">Skill Catalog</a>
+    <a href="admin_student_management.html" class="menu-item">Student Management</a>
+    <a href="admin_resource_management.html" class="menu-item">Resource Management</a>
+    <a href="admin_analytics.html" class="menu-item">Analytics</a>
+    <a href="admin_settings.html" class="menu-item">Settings</a>
+    <a href="../index.html" class="menu-item text-red-600">Logout</a>
+  </nav>
+</aside>
+
+<!-- ================= MAIN ================= -->
+<div class="flex-1 flex flex-col">
+
+<header class="bg-white p-4 shadow-sm">
+  <div class="max-w-6xl mx-auto flex justify-between items-center">
+    <div>
+      <h1 class="text-xl font-semibold text-purple-700">Job Role Management</h1>
+      <p class="text-sm text-gray-500">Create and manage job roles</p>
+    </div>
+    <button onclick="openModal()"
+      class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
+      Create Job Role
+    </button>
+  </div>
+</header>
+
+<main class="p-6 max-w-6xl mx-auto w-full">
+
+<!-- ================= TABLE ================= -->
+<div class="card p-4">
+  <table class="w-full text-sm">
+    <thead class="border-b text-gray-500">
+      <tr>
+        <th class="text-left py-2">Job Title</th>
+        <th class="text-left py-2">Level</th>
+        <th class="text-left py-2">Avg Expected Salary</th>
+        <th class="text-right py-2">Action</th>
+      </tr>
+    </thead>
+    <tbody id="rolesTable">
+      <!-- populated via API -->
+    </tbody>
+  </table>
+</div>
+
+</main>
+</div>
+</div>
+
+<!-- ================= CREATE JOB ROLE MODAL ================= -->
+<div id="roleModal"
+     class="fixed inset-0 hidden z-50 flex justify-center bg-black/40 overflow-y-auto">
+
+
+  <div class="bg-white w-full max-w-3xl rounded-xl shadow-lg p-6 my-10 max-h-[90vh] overflow-y-auto">
+
+
+    <!-- Header -->
+    <div class="flex justify-between items-center mb-6">
+      <h2 class="text-lg font-semibold">Create Job Role</h2>
+      <button onclick="closeModal()" class="text-gray-400 text-xl">×</button>
+    </div>
+
+    <form id="roleForm" class="space-y-6">
+
+      <!-- Job title / Level -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label class="text-sm font-medium">Job title</label>
+          <input class="mt-1 w-full border rounded-lg px-3 py-2"
+                 placeholder="Enter job title" required>
+        </div>
+
+        <div>
+          <label class="text-sm font-medium">Level</label>
+          <select class="mt-1 w-full border rounded-lg px-3 py-2">
+            <option>Select level</option>
+            <option>Intern</option>
+            <option>Entry</option>
+            <option>Mid</option>
+            <option>Senior</option>
+            <option>Lead</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Description -->
+      <div>
+        <label class="text-sm font-medium">Description</label>
+        <textarea rows="4"
+          class="mt-1 w-full border rounded-lg px-3 py-2"
+          placeholder="Describe the job role"></textarea>
+      </div>
+
+      <!-- Salary / Active -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label class="text-sm font-medium">Avg expected salary (INR)</label>
+          <input type="number"
+            class="mt-1 w-full border rounded-lg px-3 py-2"
+            placeholder="Enter salary (numbers only)">
+        </div>
+
+        <div>
+          <label class="text-sm font-medium">Active</label>
+          <select class="mt-1 w-full border rounded-lg px-3 py-2">
+            <option>Yes</option>
+            <option>No</option>
+          </select>
+        </div>
+      </div>
+
+      <hr>
+
+      <!-- Skill Requirements -->
+      <div>
+        <div class="flex justify-between mb-2">
+          <h3 class="font-medium">Skill requirements</h3>
+          <span class="text-sm text-gray-500">
+            Add multiple skill rows; choose skills from catalog
+          </span>
+        </div>
+
+        <div id="skillRows" class="space-y-3">
+          <!-- Skill Row -->
+          <div class="flex gap-3 items-center">
+            <select class="flex-1 border rounded-lg px-3 py-2">
+              <option>Choose skill</option>
+            </select>
+
+            <!-- Skill Level Dropdown -->
+<select
+  class="w-20 border rounded-lg px-2 py-2 text-center focus:ring-2 focus:ring-purple-500">
+  <option value="1">1</option>
+  <option value="2">2</option>
+  <option value="3">3</option>
+  <option value="4">4</option>
+  <option value="5">5</option>
+</select>
+
+<!-- Weightage Dropdown (0.00 → 1.00 step 0.10) -->
+<select
+  class="w-24 border rounded-lg px-2 py-2 text-center focus:ring-2 focus:ring-purple-500">
+  <option value="0.00">0.00</option>
+  <option value="0.10">0.10</option>
+  <option value="0.20">0.20</option>
+  <option value="0.30">0.30</option>
+  <option value="0.40">0.40</option>
+  <option value="0.50" selected>0.50</option>
+  <option value="0.60">0.60</option>
+  <option value="0.70">0.70</option>
+  <option value="0.80">0.80</option>
+  <option value="0.90">0.90</option>
+  <option value="1.00">1.00</option>
+</select>
+
+
+            <button type="button"
+              onclick="this.parentElement.remove()"
+              class="text-sm text-red-500 hover:underline">
+              Remove
+            </button>
+          </div>
+        </div>
+
+        <button type="button" onclick="addSkillRow()"
+          class="mt-3 px-3 py-2 border rounded-lg text-sm">
+          + Add skill requirement
+        </button>
+      </div>
+
+      <!-- Footer -->
+      <div class="flex justify-end gap-3 pt-4">
+        <button type="button" onclick="closeModal()"
+          class="px-4 py-2 border rounded-lg">
+          Cancel
+        </button>
+
+        <button type="submit"
+          class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
+          Save Role
+        </button>
+      </div>
+
+    </form>
+  </div>
+</div>
+
+<!-- ================= JS ================= -->
+<script>
+/* ================= CONFIG ================= */
+const BASE_URL = "http://127.0.0.1:8000";
+
+const API = {
+  roles: `${BASE_URL}/api/job-roles/`,
+  role: (id) => `${BASE_URL}/api/job-roles/${id}`,
+  skills: `${BASE_URL}/api/skills/?page=1&limit=1000`
+};
+
+/* ================= DOM ================= */
+const tableBody = document.getElementById("rolesTable");
+const roleModal = document.getElementById("roleModal");
+const roleForm = document.getElementById("roleForm");
+const skillRows = document.getElementById("skillRows");
+
+/* inputs */
+const titleInput = roleForm.querySelector("input[placeholder='Enter job title']");
+const levelInput = roleForm.querySelector("select");
+const descInput = roleForm.querySelector("textarea");
+const salaryInput = roleForm.querySelector("input[type='number']");
+
+let cachedSkills = [];
+let editingRoleId = null;
+
+/* ================= HELPERS ================= */
+async function fetchJSON(url, options = {}) {
+  const res = await fetch(url, {
+    headers: { "Content-Type": "application/json" },
+    ...options
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+/* ================= MODAL ================= */
+function openModal() {
+  roleModal.classList.remove("hidden");
+}
+function closeModal() {
+  roleModal.classList.add("hidden");
+  roleForm.reset();
+  skillRows.innerHTML = "";
+  editingRoleId = null;
+}
+
+/* ================= LOAD SKILLS ================= */
+async function loadSkills() {
+  if (cachedSkills.length) return;
+  const data = await fetchJSON(API.skills);
+  cachedSkills = data.items;
+}
+
+/* ================= SKILL ROW ================= */
+function addSkillRow(prefill) {
+  const row = document.createElement("div");
+  row.className = "flex gap-3 items-center";
+
+  const skill = document.createElement("select");
+  skill.className = "flex-1 border rounded px-3 py-2";
+  skill.innerHTML = `<option value="">Choose skill</option>`;
+  cachedSkills.forEach(s => {
+    skill.innerHTML += `<option value="${s.id}">${s.name}</option>`;
+  });
+
+  const level = document.createElement("select");
+  level.className = "w-20 border rounded px-2 py-2";
+  for (let i = 1; i <= 5; i++) level.innerHTML += `<option>${i}</option>`;
+
+  const weight = document.createElement("select");
+  weight.className = "w-24 border rounded px-2 py-2";
+  for (let i = 0; i <= 10; i++) {
+    const v = (i / 10).toFixed(2);
+    weight.innerHTML += `<option value="${v}">${v}</option>`;
+  }
+
+  if (prefill) {
+    skill.value = prefill.skill_id;
+    level.value = prefill.required_level;
+    weight.value = prefill.weight;
+  }
+
+  const remove = document.createElement("button");
+  remove.textContent = "Remove";
+  remove.className = "text-red-500";
+  remove.onclick = () => row.remove();
+
+  row.append(skill, level, weight, remove);
+  skillRows.appendChild(row);
+}
+
+/* ================= LOAD ROLES ================= */
+async function loadRoles() {
+  tableBody.innerHTML = "";
+  const roles = await fetchJSON(API.roles);
+
+  roles.forEach(r => {
+    tableBody.innerHTML += `
+      <tr class="border-b">
+        <td class="py-2">${r.title}</td>
+        <td>${r.level || "-"}</td>
+        <td>₹${r.avg_expected_salary || 0}</td>
+        <td class="text-right space-x-3">
+          <button class="text-blue-600" onclick="editRole(${r.id})">Edit</button>
+          <button class="text-red-600" onclick="deleteRole(${r.id})">Delete</button>
+        </td>
+      </tr>`;
+  });
+}
+
+/* ================= SAVE ================= */
+roleForm.addEventListener("submit", async e => {
+  e.preventDefault();
+
+  const payload = {
+    title: titleInput.value.trim(),
+    level: levelInput.value,
+    description: descInput.value,
+    avg_expected_salary: Number(salaryInput.value || 0),
+    skills: []
+  };
+
+  skillRows.querySelectorAll("div").forEach(r => {
+    const s = r.querySelectorAll("select");
+    payload.skills.push({
+      skill_id: Number(s[0].value),
+      required_level: Number(s[1].value),
+      weight: Number(s[2].value)
+    });
+  });
+
+  if (editingRoleId) {
+    await fetchJSON(API.role(editingRoleId), {
+      method: "PUT",
+      body: JSON.stringify(payload)
+    });
+  } else {
+    await fetchJSON(API.roles, {
+      method: "POST",
+      body: JSON.stringify(payload)
+    });
+  }
+
+  closeModal();
+  loadRoles();
+});
+
+/* ================= EDIT ================= */
+window.editRole = async id => {
+  const data = await fetchJSON(API.role(id));
+  editingRoleId = id;
+
+  titleInput.value = data.title;
+  levelInput.value = data.level;
+  descInput.value = data.description || "";
+  salaryInput.value = data.avg_expected_salary || "";
+
+  skillRows.innerHTML = "";
+  data.skills.forEach(addSkillRow);
+
+  openModal();
+};
+
+/* ================= DELETE ================= */
+window.deleteRole = async id => {
+  if (!confirm("Delete role?")) return;
+  await fetch(API.role(id), { method: "DELETE" });
+  loadRoles();
+};
+
+/* ================= INIT ================= */
+document.addEventListener("DOMContentLoaded", async () => {
+  await loadSkills();
+  addSkillRow();
+  loadRoles();
+});
+</script>
+
+
+
+</body>
+</html>

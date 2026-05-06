@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Profile — AI Career Guidance</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    .modal-backdrop { background: rgba(15, 23, 42, 0.55); }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.25rem 0.6rem;
+      border-radius: 0.5rem;
+      background: #f3e8ff;
+      color: #4c1d95;
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen bg-gradient-to-br from-purple-50 via-white to-indigo-50">
+
+<div class="flex min-h-screen">
+
+<!-- ================= SIDEBAR ================= -->
+<aside class="w-64 bg-white text-gray-800 p-6 border-r min-h-screen">
+  <h2 class="text-xl font-extrabold mb-10 tracking-widest text-purple-700 uppercase">
+    Student Panel
+  </h2>
+
+  <nav class="space-y-3">
+    <a href="student_home.html" class="flex gap-3 px-4 py-2 rounded-lg hover:bg-purple-100">
+      <span>🏠</span> Home
+    </a>
+
+    <a href="profile.html" class="flex gap-3 px-4 py-2 rounded-lg bg-gray-200 font-semibold">
+      <span>👤</span> Profile
+    </a>
+
+    <a href="student_career_analysis.html" class="flex gap-3 px-4 py-2 rounded-lg hover:bg-purple-100">
+      <span>📊</span> Career Analysis
+    </a>
+
+    <a href="student_roadmap.html" class="flex gap-3 px-4 py-2 rounded-lg hover:bg-purple-100">
+      <span>🗺️</span> Roadmap
+    </a>
+
+    <a href="student_progress.html" class="flex gap-3 px-4 py-2 rounded-lg hover:bg-purple-100">
+      <span>📈</span> Progress
+    </a>
+
+    <a href="student_notification.html" class="flex gap-3 px-4 py-2 rounded-lg hover:bg-purple-100">
+      <span>🔔</span> Notifications
+    </a>
+  </nav>
+</aside>
+
+<!-- ================= CONTENT ================= -->
+<div class="flex-1 flex flex-col">
+   <!-- HEADER --> <header class="p-6 flex justify-between items-center bg-white shadow">
+   <h1 class="text-2xl font-bold text-purple-700">AI Career Guidance</h1>
+   <nav class="space-x-6">
+     <a href="student_home.html" class="text-gray-700 hover:text-purple-600">Home</a> 
+     <a href="../index.html" class="text-gray-700 hover:text-purple-600">Logout</a> 
+    </nav> 
+  </header>
+
+<main class="flex-1 p-8">
+
+<!-- ================= PROFILE VIEW ================= -->
+<div id="profileView" class="max-w-3xl mx-auto bg-white p-8 rounded-2xl shadow border space-y-4">
+
+  <h2 class="text-2xl font-bold text-center mb-6">Your Profile</h2>
+
+  <p><strong>Full Name:</strong> <span id="v_fullName"></span></p>
+  <p><strong>DOB:</strong> <span id="v_dob"></span></p>
+  <p><strong>Department:</strong> <span id="v_dept"></span></p>
+  <p><strong>Branch:</strong> <span id="v_branch"></span></p>
+  <p><strong>Roll No:</strong> <span id="v_roll"></span></p>
+  <p><strong>Batch:</strong> <span id="v_batch"></span></p>
+  <p><strong>Bio:</strong> <span id="v_bio"></span></p>
+
+  <div>
+    <strong>Interested Roles:</strong>
+    <div id="v_roles" class="flex flex-wrap gap-2 mt-2"></div>
+  </div>
+
+  <button onclick="openSkillModal()"
+        class="w-full py-3 border border-purple-600 text-purple-700 rounded-lg hover:bg-purple-50">
+  View Skill Set
+</button>
+
+
+  <button onclick="openEdit()"
+          class="mt-6 w-full py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
+    Edit Profile
+  </button>
+</div>
+
+<!-- ================= SKILL SET MODAL ================= -->
+<div id="skillModal"
+     class="hidden fixed inset-0 modal-backdrop z-50 flex items-center justify-center">
+
+  <div class="bg-white w-full max-w-2xl p-8 rounded-2xl shadow space-y-6">
+
+    <h2 class="text-xl font-bold text-center text-purple-700">
+      Your Skill Set
+    </h2>
+
+    <div id="skillContent" class="space-y-3 max-h-[60vh] overflow-y-auto">
+      <!-- skills injected here -->
+    </div>
+
+    <div class="flex justify-end">
+      <button onclick="closeSkillModal()"
+              class="px-4 py-2 border rounded-lg">
+        Close
+      </button>
+    </div>
+
+  </div>
+</div>
+
+
+
+
+<!-- ================= EDIT MODAL ================= -->
+<div id="editModal"
+     class="hidden fixed inset-0 modal-backdrop z-50 flex items-center justify-center px-4">
+
+  <!-- MODAL -->
+  <form id="profileForm"
+        class="bg-white w-full max-w-3xl max-h-[90vh] rounded-2xl shadow flex flex-col">
+
+    <!-- HEADER (sticky) -->
+    <div class="p-6 border-b">
+      <h2 class="text-xl font-bold text-center">Edit Profile</h2>
+    </div>
+
+    <!-- BODY (scrollable) -->
+    <div class="p-6 space-y-6 overflow-y-auto">
+
+      <input id="fullName" placeholder="Full Name"
+             class="w-full border p-3 rounded" />
+
+      <input id="dob" type="date"
+             class="w-full border p-3 rounded" />
+
+      <input id="rollNo" placeholder="Roll Number"
+             class="w-full border p-3 rounded" />
+
+      <div>
+        <div id="deptTags" class="flex gap-2 mb-2"></div>
+        <button type="button" id="openDept"
+                class="w-full border p-3 rounded">
+          Choose Department
+        </button>
+      </div>
+
+      <div>
+        <div id="branchTags" class="flex gap-2 mb-2"></div>
+        <button type="button" id="openBranch"
+                class="w-full border p-3 rounded">
+          Choose Branch
+        </button>
+      </div>
+
+      <div>
+        <div id="batchTags" class="flex gap-2 mb-2"></div>
+        <button type="button" id="openBatch"
+                class="w-full border p-3 rounded">
+          Choose Batch
+        </button>
+      </div>
+
+      <textarea id="bio" rows="3"
+                class="w-full border p-3 rounded"
+                placeholder="Bio"></textarea>
+
+      <div>
+        <div id="roleTags" class="flex gap-2 mb-2"></div>
+        <button type="button" id="openRoles"
+                class="w-full border p-3 rounded">
+          Choose Job Roles
+        </button>
+      </div>
+
+    </div>
+
+    <!-- FOOTER (sticky) -->
+    <div class="p-6 border-t flex justify-end gap-3 bg-white">
+      <button type="button" onclick="closeEdit()"
+              class="px-4 py-2 border rounded">
+        Cancel
+      </button>
+      <button type="submit"
+              class="px-4 py-2 bg-purple-600 text-white rounded">
+        Save
+      </button>
+    </div>
+
+  </form>
+</div>
+
+
+</form>
+</div>
+
+<!-- =====================================================
+     SCRIPT (UNCHANGED LOGIC)
+===================================================== -->
+<script>
+/* =====================================================
+   SESSION CHECK
+===================================================== */
+const USER_ID = localStorage.getItem("user_id");
+if (!USER_ID) {
+  alert("Session expired. Login again.");
+  window.location.href = "../login.html";
+}
+
+/* =====================================================
+   API CONFIG
+===================================================== */
+const BASE = "http://127.0.0.1:8000";
+const API = {
+  getProfile: `${BASE}/api/profile/${USER_ID}`,
+  saveProfile: `${BASE}/api/student/${USER_ID}/profile`,
+  getInterestedRoles: `${BASE}/api/student/${USER_ID}/interested-roles`,
+  saveRoles: `${BASE}/api/student/${USER_ID}/interested-roles`,
+  departments: `${BASE}/api/departments`,
+  branches: `${BASE}/api/branches`,
+  batches: `${BASE}/api/batches`,
+  jobRoles: `${BASE}/api/student/job-roles`,
+  getSkillSummary: `${BASE}/api/student/${USER_ID}/skill-summary`
+
+  
+};
+
+/* =====================================================
+   STATE
+===================================================== */
+const state = {
+  dept: null,
+  branch: null,
+  batch: null,
+  roles: [],
+  departments: [],
+  branches: [],
+  batches: [],
+  jobRoles: []
+};
+
+/* =====================================================
+   HELPERS
+===================================================== */
+async function fetchJSON(url, options = {}) {
+  const res = await fetch(url, options);
+  if (!res.ok) throw new Error(`API failed: ${url}`);
+  return res.json();
+}
+
+function tag(label) {
+  const s = document.createElement("span");
+  s.className = "tag";
+  s.textContent = label;
+  return s;
+}
+
+function renderTags(el, items) {
+  el.innerHTML = "";
+  items.forEach(i => el.appendChild(tag(i.label)));
+}
+
+/* =====================================================
+   LEVEL COLOR (NUMERIC SAFE)
+===================================================== */
+function levelColor(level) {
+  if (level >= 4) return "bg-green-100 text-green-700";
+  if (level === 3) return "bg-yellow-100 text-yellow-700";
+  return "bg-red-100 text-red-700";
+}
+
+function levelText(level) {
+  return ["Beginner", "Basic", "Intermediate", "Advanced", "Expert"][level - 1] || `Level ${level}`;
+}
+
+/* =====================================================
+   MODAL CONTROLS
+===================================================== */
+function openEdit() {
+  document.getElementById("editModal").classList.remove("hidden");
+}
+
+function closeEdit() {
+  document.getElementById("editModal").classList.add("hidden");
+}
+
+function openSkillModal() {
+  document.getElementById("skillModal").classList.remove("hidden");
+  loadSkills();
+}
+
+function closeSkillModal() {
+  document.getElementById("skillModal").classList.add("hidden");
+}
+
+/* =====================================================
+   GENERIC SELECT MODAL
+===================================================== */
+function openModal(title, items, selectedSet, onToggle) {
+  const overlay = document.createElement("div");
+  overlay.className = "fixed inset-0 modal-backdrop flex items-center justify-center z-50";
+
+  const box = document.createElement("div");
+  box.className = "bg-white p-6 rounded-xl w-full max-w-3xl";
+  box.innerHTML = `<h3 class="font-semibold mb-4">${title}</h3>`;
+
+  const grid = document.createElement("div");
+  grid.className = "grid grid-cols-2 gap-3";
+
+  items.forEach(it => {
+    const btn = document.createElement("button");
+    btn.className = "border rounded p-3 text-left";
+    btn.textContent = it.label;
+    if (selectedSet.has(it.value)) btn.classList.add("bg-purple-100");
+
+    btn.onclick = () => {
+      onToggle(it);
+      btn.classList.toggle("bg-purple-100");
+    };
+    grid.appendChild(btn);
+  });
+
+  const done = document.createElement("button");
+  done.textContent = "Done";
+  done.className = "mt-4 px-4 py-2 bg-purple-600 text-white rounded";
+  done.onclick = () => overlay.remove();
+
+  box.append(grid, done);
+  overlay.appendChild(box);
+  document.body.appendChild(overlay);
+}
+
+/* =====================================================
+   LOAD PROFILE
+===================================================== */
+async function loadProfile() {
+  const profile = await fetchJSON(API.getProfile);
+  const roleIds = await fetchJSON(API.getInterestedRoles);
+
+  state.dept = state.departments.find(d => d.value === profile.department_id) || null;
+  state.branch = state.branches.find(b => b.value === profile.branch_id) || null;
+  state.batch = state.batches.find(b => b.value === profile.batch_year) || null;
+  state.roles = state.jobRoles.filter(r => roleIds.includes(r.value));
+
+  /* VIEW */
+  v_fullName.textContent = profile.full_name;
+  v_dob.textContent = profile.dob || "-";
+  v_roll.textContent = profile.roll_no;
+  v_dept.textContent = state.dept ? state.dept.label : "-";
+  v_branch.textContent = state.branch ? state.branch.label : "-";
+  v_batch.textContent = state.batch ? state.batch.label : "-";
+  v_bio.textContent = profile.bio || "-";
+  renderTags(v_roles, state.roles);
+
+  /* EDIT */
+  fullName.value = profile.full_name || "";
+  rollNo.value = profile.roll_no || "";
+  dob.value = profile.dob || "";
+  bio.value = profile.bio || "";
+
+  render();
+}
+
+/* =====================================================
+   LOAD SKILLS (FIXED)
+===================================================== */
+async function loadSkills() {
+  const container = document.getElementById("skillContent");
+  container.innerHTML = "Loading skill analysis...";
+
+  try {
+    const data = await fetchJSON(API.getSkillSummary);
+    container.innerHTML = "";
+
+    /* ================= USER SKILLS ================= */
+    container.innerHTML += `
+      <h3 class="font-semibold text-lg text-purple-700 mt-2">
+        Skill Proficiency
+      </h3>
+    `;
+
+    data.skills.forEach(s => {
+      container.innerHTML += `
+        <div class="flex justify-between items-center p-3 border rounded-lg">
+          <div>
+            <p class="font-medium">${s.skill_name}</p>
+            <p class="text-sm text-gray-500 capitalize">
+              ${s.proficiency_level}
+            </p>
+          </div>
+          <span class="font-semibold text-purple-700">
+            ${s.confidence_score}%
+          </span>
+        </div>
+      `;
+    });
+
+    /* ================= JOB ROLE EFFICIENCY ================= */
+    container.innerHTML += `
+      <h3 class="font-semibold text-lg text-purple-700 mt-6">
+        Job Role Efficiency
+      </h3>
+    `;
+
+    data.job_roles.forEach(r => {
+      container.innerHTML += `
+        <div class="p-4 border rounded-lg flex justify-between items-center">
+          <span class="font-medium">${r.role_title}</span>
+          <span class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 font-semibold">
+            ${r.efficiency}%
+          </span>
+        </div>
+      `;
+    });
+
+  } catch (err) {
+    console.error(err);
+    container.innerHTML =
+      "<p class='text-red-600'>Unable to load skill analysis</p>";
+  }
+}
+
+
+/* =====================================================
+   RENDER TAGS
+===================================================== */
+function render() {
+  renderTags(deptTags, state.dept ? [state.dept] : []);
+  renderTags(branchTags, state.branch ? [state.branch] : []);
+  renderTags(batchTags, state.batch ? [state.batch] : []);
+  renderTags(roleTags, state.roles);
+
+  deptLabel.textContent = state.dept ? "1 selected" : "Choose department";
+  branchLabel.textContent = state.branch ? "1 selected" : "Choose branch";
+  batchLabel.textContent = state.batch ? "1 selected" : "Choose batch";
+  rolesLabel.textContent = state.roles.length
+    ? `${state.roles.length} selected`
+    : "Choose job roles";
+}
+
+/* =====================================================
+   INITIAL LOAD
+===================================================== */
+(async () => {
+  try {
+    state.departments = (await fetchJSON(API.departments))
+      .map(d => ({ value: d.id, label: d.name }));
+
+    state.branches = (await fetchJSON(API.branches))
+      .map(b => ({ value: b.id, label: b.name, dept: b.department_id }));
+
+    state.batches = (await fetchJSON(API.batches))
+      .map(b => ({ value: b.year, label: String(b.year) }));
+
+    state.jobRoles = (await fetchJSON(API.jobRoles))
+      .map(r => ({ value: r.id, label: r.title }));
+
+    await loadProfile();
+  } catch (e) {
+    console.error(e);
+  }
+})();
+
+/* =====================================================
+   MODAL TRIGGERS
+===================================================== */
+openDept.onclick = () =>
+  openModal("Select Department", state.departments,
+    new Set(state.dept ? [state.dept.value] : []),
+    d => { state.dept = d; state.branch = null; render(); });
+
+openBranch.onclick = () => {
+  if (!state.dept) return alert("Select department first");
+  openModal("Select Branch",
+    state.branches.filter(b => b.dept === state.dept.value),
+    new Set(state.branch ? [state.branch.value] : []),
+    b => { state.branch = b; render(); });
+};
+
+openBatch.onclick = () =>
+  openModal("Select Batch", state.batches,
+    new Set(state.batch ? [state.batch.value] : []),
+    b => { state.batch = b; render(); });
+
+openRoles.onclick = () =>
+  openModal("Select Job Roles (max 4)", state.jobRoles,
+    new Set(state.roles.map(r => r.value)),
+    r => {
+      const i = state.roles.findIndex(x => x.value === r.value);
+      if (i >= 0) state.roles.splice(i, 1);
+      else {
+        if (state.roles.length >= 4) return alert("Max 4 roles allowed");
+        state.roles.push(r);
+      }
+      render();
+    });
+
+/* =====================================================
+   SAVE PROFILE
+===================================================== */
+profileForm.onsubmit = async e => {
+  e.preventDefault();
+
+  if (!fullName.value.trim()) return alert("Full name required");
+  if (!rollNo.value.trim()) return alert("Roll number required");
+  if (!state.batch) return alert("Batch year required");
+
+  const payload = {
+    full_name: fullName.value.trim(),
+    roll_no: rollNo.value.trim(),
+    department_id: state.dept?.value || null,
+    branch_id: state.branch?.value || null,
+    batch_year: state.batch.value,
+    dob: dob.value || null,
+    bio: bio.value || null
+  };
+
+  await fetchJSON(API.saveProfile, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+
+  await fetchJSON(API.saveRoles, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(state.roles.map(r => r.value))
+  });
+
+  alert("Profile updated successfully");
+  closeEdit();
+  await loadProfile();
+};
+</script>
+
+
+
+
+
+</body>
+</html>

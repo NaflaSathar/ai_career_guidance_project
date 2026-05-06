@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Student Management — Admin</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+
+<style>
+.card{background:#fff;border-radius:12px;border:1px solid #e6e6ea;box-shadow:0 6px 18px rgba(15,23,42,.04)}
+.muted{color:#6b7280}
+table{width:100%;border-collapse:collapse}
+th,td{padding:12px;border-bottom:1px solid #e5e7eb;text-align:left}
+th{background:#f9fafb;font-weight:600}
+tr:hover{background:#fafafa}
+.sidebar{width:280px}
+.menu-item{display:flex;gap:14px;padding:12px 16px;border-radius:12px;font-weight:500}
+.menu-item:hover{background:#f3f4f6}
+.menu-item.active{background:#ede9fe;color:#6d28d9}
+.modal-bg{background:rgba(0,0,0,.45)}
+</style>
+</head>
+
+<body class="min-h-screen bg-gradient-to-br from-purple-50 via-white to-indigo-50">
+
+<div class="flex min-h-screen">
+
+<!-- SIDEBAR -->
+<aside class="sidebar bg-white border-r flex flex-col">
+  <div class="p-5">
+    <div class="font-semibold">Admin</div>
+    <div class="text-xs muted">AI Career Guidance</div>
+  </div>
+  <nav class="px-4 space-y-1 flex-1">
+    <a href="admin_dashboard.html" class="menu-item">Dashboard</a>
+    <a href="admin_notifications.html" class="menu-item">Notifications</a>
+    <a href="admin_job_role_management.html" class="menu-item">Job Role Management</a>
+    <a href="admin_skill_catalog.html" class="menu-item">Skill Catalog</a>
+    <a href="admin_student_management.html" class="menu-item active">Student Management</a>
+    <a href="admin_resource_management.html" class="menu-item">Resource Management</a>
+    <a href="admin_analytics.html" class="menu-item">Analytics</a>
+    <a href="admin_settings.html" class="menu-item">Settings</a>
+    <a href="#" id="logoutBtn" class="menu-item text-red-600">Logout</a>
+  </nav>
+</aside>
+
+<!-- MAIN -->
+<div class="flex-1 flex flex-col">
+
+<header class="bg-white p-4 shadow-sm">
+  <div class="max-w-7xl mx-auto flex justify-between">
+    <div>
+      <h1 class="text-xl font-semibold text-purple-700">Student Management</h1>
+      <p class="text-sm muted">Manage students</p>
+    </div>
+    <button id="openAddStudent" class="px-4 py-2 bg-purple-600 text-white rounded-lg">
+      Add Student
+    </button>
+  </div>
+</header>
+
+<main class="p-6 max-w-7xl mx-auto w-full">
+<section class="card overflow-x-auto">
+<table>
+<thead>
+<tr>
+  <th>Roll No</th>
+  <th>Student Name</th>
+  <th>Department</th>
+  <th>Branch</th>
+  <th>Batch Year</th>
+  <th>Actions</th>
+</tr>
+</thead>
+<tbody id="studentTable">
+<tr>
+  <td colspan="6" class="text-center muted py-6">Loading students…</td>
+</tr>
+</tbody>
+</table>
+</section>
+</main>
+</div>
+</div>
+
+<!-- ADD STUDENT MODAL -->
+<div id="addModal" class="fixed inset-0 hidden modal-bg flex items-center justify-center">
+<div class="bg-white rounded-xl p-6 w-full max-w-xl">
+<h2 class="font-semibold mb-4">Add Student</h2>
+
+<form id="addForm" class="grid grid-cols-2 gap-4">
+<input id="studentRoll" placeholder="Roll No" class="border p-2 rounded"/>
+<input id="studentName" placeholder="Student Name" class="border p-2 rounded"/>
+<input id="studentEmail" type="email" placeholder="Email" class="border p-2 rounded col-span-2"/>
+<input id="tempPassword" type="password" placeholder="Temp Password" class="border p-2 rounded col-span-2"/>
+<select id="studentDepartment" class="border p-2 rounded col-span-2"></select>
+<select id="studentBranch" class="border p-2 rounded"></select>
+<select id="studentBatch" class="border p-2 rounded"></select>
+
+<div class="col-span-2 flex justify-end gap-2">
+<button type="button" onclick="closeAdd()" class="px-4 py-2 border rounded">Cancel</button>
+<button type="submit" class="px-4 py-2 bg-purple-600 text-white rounded">Create</button>
+</div>
+</form>
+</div>
+</div>
+
+<!-- EDIT STUDENT MODAL (FIXED POSITION) -->
+<div id="editModal" class="fixed inset-0 hidden modal-bg flex items-center justify-center">
+<div class="bg-white rounded-xl p-6 w-full max-w-xl">
+<h2 class="font-semibold mb-4">Edit Student</h2>
+
+<form id="editForm" class="grid grid-cols-2 gap-4">
+<input type="hidden" id="editStudentId"/>
+<input id="editRoll" class="border p-2 rounded"/>
+<input id="editName" class="border p-2 rounded"/>
+<input id="editEmail" class="border p-2 rounded col-span-2"/>
+<select id="editDepartment" class="border p-2 rounded col-span-2"></select>
+<select id="editBranch" class="border p-2 rounded"></select>
+<select id="editBatch" class="border p-2 rounded"></select>
+
+<div class="col-span-2 flex justify-end gap-2">
+<button type="button" onclick="closeEdit()" class="px-4 py-2 border rounded">Cancel</button>
+<button type="submit" class="px-4 py-2 bg-purple-600 text-white rounded">Save</button>
+</div>
+</form>
+</div>
+</div>
+
+<!-- VIEW STUDENT MODAL -->
+<div id="viewStudentModal"
+     class="fixed inset-0 hidden modal-bg flex items-center justify-center z-50">
+
+  <div class="bg-white rounded-xl w-full max-w-5xl p-6">
+
+    <div class="flex justify-between items-center mb-4">
+      <h2 class="font-semibold text-lg">View Student</h2>
+      <button onclick="closeViewStudent()" class="text-gray-500">✕</button>
+    </div>
+
+    <!-- Tabs -->
+    <div class="flex gap-4 mb-4">
+      <button onclick="showTab('profileTab')" class="px-3 py-1 border rounded">
+        Profile
+      </button>
+      <button onclick="showTab('progressTab')" class="px-3 py-1 border rounded">
+        Progress
+      </button>
+    </div>
+
+    <!-- Content -->
+    <div id="profileTab">
+      <iframe id="profileFrame" class="w-full h-[500px] border rounded"></iframe>
+    </div>
+
+    <div id="progressTab" class="hidden">
+      <iframe id="progressFrame" class="w-full h-[500px] border rounded"></iframe>
+    </div>
+
+  </div>
+</div>
+
+
+<script>
+/* ===============================
+   CONFIG
+================================ */
+const BASE_URL = "http://127.0.0.1:8000";
+
+const API = {
+  students: `${BASE_URL}/api/admin/students`,
+  departments: `${BASE_URL}/api/admin/departments`,
+  branches: `${BASE_URL}/api/admin/branches`
+};
+
+/* ===============================
+   DOM REFERENCES
+================================ */
+const table = document.getElementById("studentTable");
+
+const addModal = document.getElementById("addModal");
+const addForm = document.getElementById("addForm");
+
+const studentRoll = document.getElementById("studentRoll");
+const studentName = document.getElementById("studentName");
+const studentEmail = document.getElementById("studentEmail");
+const tempPassword = document.getElementById("tempPassword");
+const studentDepartment = document.getElementById("studentDepartment");
+const studentBranch = document.getElementById("studentBranch");
+const studentBatch = document.getElementById("studentBatch");
+
+const editModal = document.getElementById("editModal");
+const editForm = document.getElementById("editForm");
+
+const editStudentId = document.getElementById("editStudentId");
+const editRoll = document.getElementById("editRoll");
+const editName = document.getElementById("editName");
+const editEmail = document.getElementById("editEmail");
+const editDepartment = document.getElementById("editDepartment");
+const editBranch = document.getElementById("editBranch");
+const editBatch = document.getElementById("editBatch");
+
+const openAddStudent = document.getElementById("openAddStudent");
+const logoutBtn = document.getElementById("logoutBtn");
+
+const viewStudentModal = document.getElementById("viewStudentModal");
+const profileFrame = document.getElementById("profileFrame");
+const progressFrame = document.getElementById("progressFrame");
+
+const profileTab = document.getElementById("profileTab");
+const progressTab = document.getElementById("progressTab");
+
+
+/* ===============================
+   LOAD STUDENTS
+================================ */
+async function loadStudents() {
+  table.innerHTML = `
+    <tr>
+      <td colspan="6" class="text-center py-6 text-gray-500">
+        Loading students...
+      </td>
+    </tr>`;
+
+  try {
+    const res = await fetch(API.students);
+    const data = await res.json();
+
+    table.innerHTML = "";
+
+    data.forEach(s => {
+      table.innerHTML += `
+        <tr>
+          <td>${s.roll_no}</td>
+          <td>${s.full_name}</td>
+          <td>${s.department}</td>
+          <td>${s.branch}</td>
+          <td>${s.batch_year}</td>
+          <td class="space-x-2">
+            <button class="text-purple-600"
+              onclick='viewStudent(${JSON.stringify(s)})'>View</button>
+            <button class="text-blue-600"
+              onclick='openEditStudent(${JSON.stringify(s)})'>Edit</button>
+            <button class="text-red-600"
+              onclick='deleteStudent(${s.user_id})'>Delete</button>
+          </td>
+        </tr>`;
+    });
+  } catch (err) {
+    table.innerHTML = `
+      <tr>
+        <td colspan="6" class="text-center text-red-500 py-6">
+          Failed to load students
+        </td>
+      </tr>`;
+    console.error(err);
+  }
+}
+
+/* ===============================
+   DROPDOWNS
+================================ */
+async function loadDropdowns() {
+  try {
+    const [departments, branches] = await Promise.all([
+      fetch(API.departments).then(r => r.json()),
+      fetch(API.branches).then(r => r.json())
+    ]);
+
+    studentDepartment.innerHTML = "";
+    studentBranch.innerHTML = "";
+    editDepartment.innerHTML = "";
+    editBranch.innerHTML = "";
+
+    departments.forEach(d => {
+      const opt = `<option value="${d.id}">${d.name}</option>`;
+      studentDepartment.innerHTML += opt;
+      editDepartment.innerHTML += opt;
+    });
+
+    branches.forEach(b => {
+      const opt = `<option value="${b.id}">${b.name}</option>`;
+      studentBranch.innerHTML += opt;
+      editBranch.innerHTML += opt;
+    });
+  } catch (err) {
+    console.error("Dropdown load failed", err);
+  }
+}
+
+/* ===============================
+   ADD STUDENT
+================================ */
+openAddStudent.onclick = () => addModal.classList.remove("hidden");
+
+function closeAdd() {
+  addModal.classList.add("hidden");
+  addForm.reset();
+}
+
+addForm.addEventListener("submit", async e => {
+  e.preventDefault();
+
+  if (
+    !studentRoll.value ||
+    !studentName.value ||
+    !studentEmail.value ||
+    !tempPassword.value ||
+    !studentDepartment.value ||
+    !studentBranch.value ||
+    !studentBatch.value
+  ) {
+    alert("Please fill all fields");
+    return;
+  }
+
+  const payload = {
+    roll_no: studentRoll.value.trim(),
+    full_name: studentName.value.trim(),
+    email: studentEmail.value.trim(),
+    temp_password: tempPassword.value,
+    department_id: Number(studentDepartment.value),
+    branch_id: Number(studentBranch.value),
+    batch_year: Number(studentBatch.value)
+  };
+
+  try {
+    const res = await fetch(API.students, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+      alert(err.detail || "Failed to create student");
+      return;
+    }
+
+    closeAdd();
+    loadStudents();
+  } catch (err) {
+    console.error(err);
+  }
+});
+
+/* ===============================
+   EDIT STUDENT
+================================ */
+function openEditStudent(s) {
+  editModal.classList.remove("hidden");
+
+  editStudentId.value = s.user_id;
+  editRoll.value = s.roll_no;
+  editName.value = s.full_name;
+  editEmail.value = s.email;
+  editBatch.value = s.batch_year;
+  editDepartment.value = s.department_id;
+  editBranch.value = s.branch_id;
+}
+
+function closeEdit() {
+  editModal.classList.add("hidden");
+}
+
+editForm.addEventListener("submit", async e => {
+  e.preventDefault();
+
+  const id = editStudentId.value;
+
+  try {
+    const res = await fetch(`${API.students}/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        roll_no: editRoll.value.trim(),
+        full_name: editName.value.trim(),
+        email: editEmail.value.trim(),
+        department_id: Number(editDepartment.value),
+        branch_id: Number(editBranch.value),
+        batch_year: Number(editBatch.value)
+      })
+    });
+
+    if (!res.ok) {
+      alert("Update failed");
+      return;
+    }
+
+    closeEdit();
+    loadStudents();
+  } catch (err) {
+    console.error(err);
+  }
+});
+
+/* ===============================
+   DELETE STUDENT
+================================ */
+async function deleteStudent(userId) {
+  if (!confirm("Delete student?")) return;
+
+  try {
+    await fetch(`${API.students}/${userId}`, { method: "DELETE" });
+    loadStudents();
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+/* ===============================
+   VIEW STUDENT
+================================ */
+// function viewStudent(s) {
+//   profileFrame.src = `profile.html?student_id=${s.user_id}`;
+//   progressFrame.src = `student_progress.html?student_id=${s.user_id}`;
+//   viewStudentModal.classList.remove("hidden");
+//   showTab("profileTab");
+// }
+
+async function viewStudent(s) {
+  try {
+    const res = await fetch(`${BASE_URL}/api/profile/${s.user_id}`);
+    if (!res.ok) {
+      alert("Failed to load student details");
+      return;
+    }
+
+    const data = await res.json();
+
+    profileFrame.srcdoc = `
+      <div style="font-family: sans-serif; padding: 16px">
+        <h2 style="font-size:18px;font-weight:600;margin-bottom:12px">
+          Student Profile
+        </h2>
+
+        <table border="0" cellpadding="8">
+          <tr><td><b>Full Name</b></td><td>${data.full_name}</td></tr>
+          <tr><td><b>Roll No</b></td><td>${data.roll_no}</td></tr>
+          <tr><td><b>Email</b></td><td>${data.email}</td></tr>
+          <tr><td><b>Department ID</b></td><td>${data.department_id}</td></tr>
+          <tr><td><b>Branch ID</b></td><td>${data.branch_id}</td></tr>
+          <tr><td><b>Batch Year</b></td><td>${data.batch_year}</td></tr>
+          <tr><td><b>Semester</b></td><td>${data.semester ?? "-"}</td></tr>
+          <tr><td><b>CGPA</b></td><td>${data.cgpa ?? "-"}</td></tr>
+        </table>
+      </div>
+    `;
+
+    progressFrame.src = `student_progress.html?student_id=${s.user_id}`;
+
+    viewStudentModal.classList.remove("hidden");
+    showTab("profileTab");
+
+  } catch (err) {
+    console.error(err);
+    alert("Unexpected error while loading student");
+  }
+}
+
+
+
+function closeViewStudent() {
+  viewStudentModal.classList.add("hidden");
+  profileFrame.src = "";
+  progressFrame.src = "";
+}
+function showTab(tab) {
+  profileTab.classList.add("hidden");
+  progressTab.classList.add("hidden");
+  document.getElementById(tab).classList.remove("hidden");
+}
+
+/* ===============================
+   BATCH YEARS
+================================ */
+function populateBatchYears() {
+  studentBatch.innerHTML = `<option value="">Select Batch Year</option>`;
+  editBatch.innerHTML = "";
+
+  const year = new Date().getFullYear();
+  for (let y = year - 10; y <= year + 10; y++) {
+    const opt = `<option value="${y}">${y}</option>`;
+    studentBatch.innerHTML += opt;
+    editBatch.innerHTML += opt;
+  }
+}
+
+/* ===============================
+   LOGOUT
+================================ */
+logoutBtn.onclick = e => {
+  e.preventDefault();
+  if (confirm("Logout?")) location.href = "../index.html";
+};
+
+/* ===============================
+   INIT
+================================ */
+populateBatchYears();
+loadDropdowns();
+loadStudents();
+</script>
+
+
+</body>
+</html>

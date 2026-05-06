@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Career Analysis — AI Career Guidance</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- Tailwind -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    .role-card:hover {
+      transform: translateY(-2px);
+    }
+  </style>
+</head>
+
+<body class="min-h-screen bg-gradient-to-br from-purple-50 via-white to-indigo-50">
+
+<!-- =====================================================
+     MAIN LAYOUT
+===================================================== -->
+<div class="flex min-h-screen">
+
+  <!-- =====================================================
+       SIDEBAR (INLINE)
+  ===================================================== -->
+  <aside class="w-64 bg-white text-gray-800 p-6 shrink-0 border-r-2 border-gray-200 min-h-screen">
+
+    <h2 class="text-xl font-extrabold mb-10 tracking-widest text-purple-700 uppercase">
+      Student Panel
+    </h2>
+
+    <nav class="space-y-3">
+
+      <a href="student_home.html"
+         class="flex items-center gap-3 px-4 py-2 rounded-lg hover:bg-purple-100 transition">
+        <span class="text-purple-700">🏠</span>
+        <span class="font-medium">Home</span>
+      </a>
+
+      <a href="profile.html"
+         class="flex items-center gap-3 px-4 py-2 rounded-lg hover:bg-purple-100 transition">
+        <span class="text-purple-700">👤</span>
+        <span>Profile</span>
+      </a>
+
+      <!-- ACTIVE -->
+      <a href="student_career_analysis.html"
+         class="flex items-center gap-3 px-4 py-2 rounded-lg bg-gray-200 font-semibold">
+        <span class="text-purple-700">📊</span>
+        <span>Career Analysis</span>
+      </a>
+
+      <a href="student_roadmap.html"
+         class="flex items-center gap-3 px-4 py-2 rounded-lg hover:bg-purple-100 transition">
+        <span class="text-purple-700">🗺️</span>
+        <span>Roadmap</span>
+      </a>
+
+      <a href="student_progress.html"
+         class="flex items-center gap-3 px-4 py-2 rounded-lg hover:bg-purple-100 transition">
+        <span class="text-purple-700">📈</span>
+        <span>Progress</span>
+      </a>
+
+      <a href="student_notification.html"
+         class="flex items-center gap-3 px-4 py-2 rounded-lg hover:bg-purple-100 transition">
+        <span class="text-purple-700">🔔</span>
+        <span>Notifications</span>
+      </a>
+
+    </nav>
+  </aside>
+
+  <!-- =====================================================
+       CONTENT AREA
+  ===================================================== -->
+  <div class="flex-1 flex flex-col">
+
+    <!-- HEADER -->
+    <header class="bg-white shadow">
+      <div class="max-w-6xl mx-auto px-6 py-4 flex justify-between items-center">
+        <h1 class="text-2xl font-bold text-purple-700">AI Career Guidance</h1>
+        <nav class="space-x-6 text-sm">
+          <a href="student_home.html" class="text-gray-700 hover:text-purple-600">Home</a>
+          <a href="index.html" class="text-gray-700 hover:text-purple-600">Logout</a>
+        </nav>
+      </div>
+    </header>
+
+    <!-- TITLE -->
+    <section class="text-center mt-10">
+      <h2 class="text-3xl font-bold text-gray-800">Career Analysis</h2>
+      <p class="text-gray-600 mt-2">
+        Your skills will be evaluated using an AI-driven assessment test
+      </p>
+    </section>
+
+    <!-- MAIN -->
+    <main class="max-w-6xl mx-auto px-6 py-10 space-y-10">
+
+      <!-- INTERESTED ROLES -->
+      <section class="bg-white rounded-2xl shadow border p-6">
+        <h3 class="text-lg font-semibold text-gray-800 mb-4">
+          Your Interested Job Roles
+        </h3>
+
+        <div id="interestedRoles" class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div class="text-sm text-gray-500">Loading interested roles…</div>
+        </div>
+      </section>
+
+      <!-- ALL JOB ROLES -->
+      <section class="bg-white rounded-2xl shadow border p-6">
+        <h3 class="text-lg font-semibold text-gray-800 mb-4">
+          Explore Other Job Roles
+        </h3>
+
+        <div id="allRoles" class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div class="text-sm text-gray-500">Loading job roles…</div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="text-center py-6 text-gray-600">
+      © 2025 AI Career Guidance & Skill Gap Analysis System
+    </footer>
+
+  </div>
+</div>
+
+<!-- =====================================================
+     SCRIPT (UNCHANGED)
+===================================================== -->
+<script>
+(() => {
+
+  /* =====================================================
+     SESSION GUARD
+  ===================================================== */
+  const USER_ID = localStorage.getItem("user_id");
+  if (!USER_ID) {
+    alert("Session expired. Please login again.");
+    window.location.href = "../login.html";
+    return;
+  }
+
+  /* =====================================================
+     API CONFIG
+  ===================================================== */
+  const BASE_URL = "http://127.0.0.1:8000";
+
+  const API = {
+    interestedRoles: `${BASE_URL}/api/student/${USER_ID}/interested-roles`,
+    allRoles: `${BASE_URL}/api/job-roles`,
+    startEvaluation: (roleId) =>
+      `${BASE_URL}/api/evaluation/start-full/${roleId}?user_id=${USER_ID}`,
+    resumeEvaluation: (sessionId) =>
+      `${BASE_URL}/api/evaluation/${sessionId}`
+  };
+
+  /* =====================================================
+     HELPERS
+  ===================================================== */
+  async function fetchJSON(url, options = {}) {
+    const res = await fetch(url, options);
+    if (!res.ok) throw new Error(await res.text());
+    return res.json();
+  }
+
+  function roleCard(role, isInterested = false) {
+    return `
+      <div class="role-card transition bg-gradient-to-br
+        ${isInterested ? "from-purple-50 to-indigo-50" : "from-gray-50 to-white"}
+        border rounded-xl p-5 shadow-sm">
+
+        <h4 class="text-lg font-semibold text-gray-800">${role.title}</h4>
+
+        <p class="text-sm text-gray-600 mt-2 min-h-[40px]">
+          ${role.description || "AI-driven role-based skill evaluation"}
+        </p>
+
+        <button
+          onclick="startEvaluation(${role.id})"
+          class="mt-4 w-full px-4 py-2 rounded-lg
+                 bg-indigo-600 text-white hover:bg-indigo-700 text-sm font-medium">
+          Evaluate Skills (AI Test)
+        </button>
+      </div>
+    `;
+  }
+
+  /* =====================================================
+     LOAD INTERESTED ROLES
+  ===================================================== */
+  async function loadInterestedRoles() {
+    const container = document.getElementById("interestedRoles");
+    container.innerHTML = "Loading interested roles…";
+
+    try {
+      const roleIds = await fetchJSON(API.interestedRoles);
+      const allRoles = await fetchJSON(API.allRoles);
+
+      const roleMap = {};
+      allRoles.forEach(r => roleMap[r.id] = r);
+
+      const roles = roleIds.map(id => roleMap[id]).filter(Boolean);
+
+      container.innerHTML = roles.length
+        ? roles.map(r => roleCard(r, true)).join("")
+        : `<div class="text-sm text-gray-500">No interested roles selected.</div>`;
+
+    } catch (err) {
+      console.error(err);
+      container.innerHTML =
+        `<div class="text-sm text-red-500">Failed to load interested roles</div>`;
+    }
+  }
+
+  /* =====================================================
+     LOAD ALL JOB ROLES
+  ===================================================== */
+  async function loadAllRoles() {
+    const container = document.getElementById("allRoles");
+    container.innerHTML = "Loading job roles…";
+
+    try {
+      const roles = await fetchJSON(API.allRoles);
+      container.innerHTML = roles.map(r => roleCard(r)).join("");
+    } catch {
+      container.innerHTML =
+        `<div class="text-sm text-red-500">Failed to load job roles</div>`;
+    }
+  }
+
+  /* =====================================================
+     START / RESUME EVALUATION
+  ===================================================== */
+  window.startEvaluation = async function (roleId) {
+    try {
+      const existingSessionId =
+        localStorage.getItem("evaluation_session_id");
+      const existingRoleId =
+        localStorage.getItem("current_role_id");
+
+      /* 🔁 RESUME if same role */
+      if (existingSessionId && Number(existingRoleId) === roleId) {
+        const data = await fetchJSON(
+          API.resumeEvaluation(existingSessionId)
+        );
+
+        localStorage.setItem(
+          "question_set",
+          JSON.stringify(data.questions)
+        );
+
+        window.location.href = "student_evaluation_test.html";
+        return;
+      }
+
+      /* 🆕 START NEW */
+      const res = await fetch(API.startEvaluation(roleId), {
+        method: "POST"
+      });
+
+      if (!res.ok) throw new Error(await res.text());
+
+      const data = await res.json();
+
+      localStorage.setItem("evaluation_session_id", data.session_id);
+      localStorage.setItem("current_role_id", roleId);
+      localStorage.setItem(
+        "question_set",
+        JSON.stringify(data.question_set)
+      );
+
+      window.location.href = "student_evaluation_test.html";
+
+    } catch (err) {
+      console.error(err);
+      alert("Unable to start evaluation. Please try again.");
+    }
+  };
+
+  /* =====================================================
+     INIT
+  ===================================================== */
+  loadInterestedRoles();
+  loadAllRoles();
+
+})();
+</script>
+
+
+
+</body>
+</html>

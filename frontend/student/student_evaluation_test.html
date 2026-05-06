@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Skill Evaluation Test</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    .option {
+      padding: 14px 18px;
+      border-radius: 9999px;
+      border: 1px solid #e5e7eb;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .option:hover {
+      background: #eef2ff;
+    }
+    .selected {
+      background: #e0e7ff;
+      border-color: #6366f1;
+    }
+    .correct {
+      background: #dcfce7;
+      border-color: #22c55e;
+    }
+    .wrong {
+      background: #fee2e2;
+      border-color: #ef4444;
+    }
+  </style>
+</head>
+
+<body class="bg-gray-100 min-h-screen flex justify-center p-6">
+
+<div class="w-full max-w-xl">
+
+  <h1 class="text-xl font-semibold text-center mb-3">
+    Skill Evaluation Test
+  </h1>
+
+  <div id="meta" class="text-sm text-gray-600 text-center mb-4"></div>
+
+  <div id="questionBox" class="bg-white p-6 rounded-xl shadow mb-4"></div>
+
+  <div class="flex justify-between">
+    <button onclick="prev()" class="px-4 py-2 bg-gray-200 rounded">
+      Previous
+    </button>
+    <button onclick="next()" class="px-5 py-2 bg-indigo-600 text-white rounded">
+      Next
+    </button>
+  </div>
+
+  <p onclick="viewAnswers()"
+     class="text-center text-indigo-600 text-sm mt-3 cursor-pointer">
+    View marked answers
+  </p>
+
+</div>
+
+<!-- ANSWER MODAL -->
+<div id="modal"
+     class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center">
+  <div class="bg-white w-full max-w-2xl rounded-xl p-6 max-h-[80vh] overflow-y-auto">
+    <h2 class="font-semibold mb-4">Your Answers</h2>
+    <div id="answerList" class="space-y-4"></div>
+    <div class="text-right mt-4">
+      <button onclick="closeModal()"
+              class="px-4 py-2 bg-indigo-600 text-white rounded">
+        Close
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= DATA ================= */
+const SESSION_ID = localStorage.getItem("evaluation_session_id");
+const BASE_URL = "http://127.0.0.1:8000";
+const questionSet = JSON.parse(localStorage.getItem("question_set") || "[]");
+
+let skill = 0, level = 0, q = 0;
+let correctCount = 0;
+
+/* ================= HELPERS ================= */
+const currSkill = () => questionSet[skill];
+const currLevel = () => currSkill().levels[level];
+const currQ = () => currLevel().questions[q];
+
+/* ================= RENDER ================= */
+function render() {
+  const ques = currQ();
+
+  document.getElementById("meta").innerHTML = `
+    Skill: <b>${currSkill().skill_name}</b> |
+    Level: <b>${currLevel().level}</b> |
+    Q ${q + 1}
+  `;
+
+  document.getElementById("questionBox").innerHTML = `
+    <p class="font-medium mb-4">${ques.question}</p>
+    <div class="space-y-3">
+      ${Object.entries(ques.options).map(([k,v]) => `
+        <div
+          class="option ${
+            ques.user_answer === k
+              ? (k === ques.correct_answer ? 'correct' : 'wrong')
+              : ''
+          }"
+          onclick="select('${k}')">
+          <b>${k}</b> ${v}
+        </div>
+      `).join("")}
+    </div>
+  `;
+}
+
+/* ================= ANSWER ================= */
+function select(choice) {
+  const ques = currQ();
+  if (ques.user_answer) return;
+
+  ques.user_answer = choice;
+
+  if (choice === ques.correct_answer) {
+    correctCount++;
+  }
+
+  saveProgress();
+  render();
+}
+
+/* ================= FLOW LOGIC ================= */
+function next() {
+  if (correctCount >= 3) {
+    // PASS LEVEL EARLY
+    level++;
+    q = 0;
+    correctCount = 0;
+
+    if (level >= currSkill().levels.length) {
+      skill++; level = 0;
+    }
+  } else {
+    q++;
+    if (q >= currLevel().questions.length) {
+      // FAIL LEVEL
+      skill++;
+      level = 0;
+      q = 0;
+      correctCount = 0;
+    }
+  }
+
+  if (skill >= questionSet.length) {
+    finish();
+    return;
+  }
+
+  render();
+}
+
+function prev() {
+  if (q > 0) q--;
+  render();
+}
+
+/* ================= PERSIST ================= */
+function saveProgress() {
+  localStorage.setItem("question_set", JSON.stringify(questionSet));
+
+  fetch(`${BASE_URL}/api/evaluation/${SESSION_ID}/submit`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      skill_id: currSkill().skill_id,
+      level: currLevel().level,
+      answers: { [currQ().id]: currQ().user_answer }
+    })
+  });
+}
+
+/* ================= MODAL ================= */
+function viewAnswers() {
+  const list = document.getElementById("answerList");
+  list.innerHTML = "";
+
+  questionSet.forEach(skill =>
+    skill.levels.forEach(level =>
+      level.questions.forEach((q, index) => {
+        list.innerHTML += `
+          <div class="border rounded p-3">
+            <p class="font-medium mb-1">
+              Q${index + 1}. ${q.question}
+            </p>
+
+            <p class="text-sm">
+              <b>Your Answer:</b>
+              <span class="text-indigo-600 font-semibold">
+                ${q.user_answer || "Not answered"}
+              </span>
+            </p>
+          </div>
+        `;
+      })
+    )
+  );
+
+  const modal = document.getElementById("modal");
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+}
+
+/* ================= FINISH ================= */
+function finish() {
+  alert("Evaluation complete");
+  location.href = "student_analysis_result.html";
+}
+/* ================= CLOSE MODAL ================= */
+function closeModal() {
+  const modal = document.getElementById("modal");
+  modal.classList.add("hidden");
+  modal.classList.remove("flex");
+}
+
+
+/* ================= INIT ================= */
+render();
+</script>
+
+</body>
+</html>

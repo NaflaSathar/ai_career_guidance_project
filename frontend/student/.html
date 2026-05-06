@@ -1,0 +1,503 @@
+<!-- Save as: student_progress.html (updated chart sizing) -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Progress — AI Career Guidance</title>
+
+  <!-- Tailwind -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    .card { background: white; border-radius: 12px; box-shadow: 0 6px 18px rgba(15,23,42,0.06); border: 1px solid rgba(229,231,235,1); }
+    .muted { color: #6b7280; } /* tailwind gray-500 */
+    .scroll-list { max-height: 48vh; overflow: auto; }
+
+    /* New: responsive chart containers */
+    .chart-large { height: 400px; width: 100%; }   /* main line chart */
+    .chart-medium { height: 260px; width: 100%; }  /* bar chart and smaller charts */
+
+    /* Make canvas fill parent */
+    .chart-container canvas { width: 100% !important; height: 100% !important; display: block; }
+  </style>
+</head>
+
+<body class="min-h-screen bg-gradient-to-br from-purple-50 via-white to-indigo-50">
+
+<!-- =====================================================
+     MAIN LAYOUT
+===================================================== -->
+<div class="flex min-h-screen">
+
+  <!-- =====================================================
+       SIDEBAR (INLINE)
+  ===================================================== -->
+  <aside class="w-64 bg-white text-gray-800 p-6 shrink-0 border-r-2 border-gray-200 min-h-screen">
+
+    <h2 class="text-xl font-extrabold mb-10 tracking-widest text-purple-700 uppercase">
+      Student Panel
+    </h2>
+
+    <nav class="space-y-3">
+
+      <a href="student_home.html"
+         class="flex items-center gap-3 px-4 py-2 rounded-lg hover:bg-purple-100 transition">
+        <span class="text-purple-700">🏠</span>
+        <span class="font-medium">Home</span>
+      </a>
+
+      <a href="profile.html"
+         class="flex items-center gap-3 px-4 py-2 rounded-lg hover:bg-purple-100 transition">
+        <span class="text-purple-700">👤</span>
+        <span>Profile</span>
+      </a>
+
+      <!-- ACTIVE -->
+      <a href="student_career_analysis.html"
+         class="flex items-center gap-3 px-4 py-2 rounded-lg bg-gray-200 font-semibold">
+        <span class="text-purple-700">📊</span>
+        <span>Career Analysis</span>
+      </a>
+
+      <a href="student_roadmap.html"
+         class="flex items-center gap-3 px-4 py-2 rounded-lg hover:bg-purple-100 transition">
+        <span class="text-purple-700">🗺️</span>
+        <span>Roadmap</span>
+      </a>
+
+      <a href="student_progress.html"
+         class="flex items-center gap-3 px-4 py-2 rounded-lg hover:bg-purple-100 transition">
+        <span class="text-purple-700">📈</span>
+        <span>Progress</span>
+      </a>
+
+      <a href="student_notification.html"
+         class="flex items-center gap-3 px-4 py-2 rounded-lg hover:bg-purple-100 transition">
+        <span class="text-purple-700">🔔</span>
+        <span>Notifications</span>
+      </a>
+
+    </nav>
+  </aside>
+
+  <!-- =====================================================
+       CONTENT AREA
+  ===================================================== -->
+  <div class="flex-1 flex flex-col">
+  <!-- Header -->
+  <header class="p-6 flex justify-between items-center bg-white shadow">
+    <h1 class="text-2xl font-bold text-purple-700">AI Career Guidance</h1>
+    <nav class="space-x-6">
+      <a href="student_home.html" class="text-gray-700 hover:text-purple-600">Home</a>
+      <a href="login.html" class="text-gray-700 hover:text-purple-600">Logout</a>
+    </nav>
+  </header>
+
+  <!-- Title -->
+  <div class="text-center mt-8 mb-6">
+    <h2 class="text-3xl font-bold text-gray-800">Progress Tracking</h2>
+    <p class="text-gray-600 mt-2 text-lg">Skill improvements and course progress — weekly & monthly views</p>
+  </div>
+
+  <main class="flex-grow p-6 max-w-6xl mx-auto w-full grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+    <!-- Left column: charts -->
+    <section class="lg:col-span-2 space-y-6">
+
+      <!-- Controls -->
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <label class="text-sm text-gray-600">Time range</label>
+          <div>
+            <button id="btnWeekly" class="px-3 py-1 rounded-lg bg-purple-600 text-white">Weekly</button>
+            <button id="btnMonthly" class="px-3 py-1 rounded-lg bg-white border">Monthly</button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <label class="text-sm text-gray-600 mr-2">Skill</label>
+          <select id="skillSelect" class="px-3 py-1 border rounded-lg">
+            <option value="all" selected>All skills</option>
+            <!-- dynamic -->
+          </select>
+
+          <button id="refreshCharts" class="px-3 py-1 border rounded-lg">Refresh</button>
+        </div>
+      </div>
+
+      <!-- Line chart: skill trends -->
+      <div class="card p-6">
+        <h3 class="text-lg font-semibold text-gray-800 mb-2">Skill improvement over time</h3>
+        <p class="text-sm text-gray-600 mb-4">Shows average proficiency per week/month for selected skills.</p>
+
+        <!-- Chart container with controlled height -->
+        <div class="chart-container chart-large">
+          <canvas id="skillLineChart"></canvas>
+        </div>
+
+        <div id="lineEmpty" class="text-sm text-gray-500 mt-3 hidden">No data available for the selected range.</div>
+      </div>
+
+      <!-- Bar chart: skill comparison -->
+      <div class="card p-6">
+        <h3 class="text-lg font-semibold text-gray-800 mb-2">Skill comparison</h3>
+        <p class="text-sm text-gray-600 mb-4">Compare weekly/monthly improvement across skills.</p>
+
+        <div class="chart-container chart-medium">
+          <canvas id="skillBarChart"></canvas>
+        </div>
+
+        <div id="barEmpty" class="text-sm text-gray-500 mt-3 hidden">No comparison data available.</div>
+      </div>
+    </section>
+
+    <!-- Right column: courses lists -->
+    <aside class="space-y-6">
+
+      <!-- Ongoing Courses -->
+      <div class="card p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h4 class="font-semibold text-gray-800">Ongoing Courses</h4>
+          <button id="refreshCourses" class="px-3 py-1 border rounded-lg text-sm">Refresh</button>
+        </div>
+
+        <div id="ongoingList" class="divide-y divide-gray-100 scroll-list">
+          <!-- items injected here -->
+        </div>
+        <div id="ongoingEmpty" class="text-sm text-gray-500 p-4 hidden">No ongoing courses.</div>
+      </div>
+
+      <!-- Completed Courses -->
+      <div class="card p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h4 class="font-semibold text-gray-800">Completed Courses</h4>
+          <div class="flex items-center gap-2">
+            <button id="exportCourses" class="px-3 py-1 border rounded-lg text-sm">Export CSV</button>
+          </div>
+        </div>
+
+        <div id="completedList" class="divide-y divide-gray-100 scroll-list">
+          <!-- items injected here -->
+        </div>
+        <div id="completedEmpty" class="text-sm text-gray-500 p-4 hidden">No completed courses.</div>
+      </div>
+
+    </aside>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="p-6 text-center text-gray-600">
+    © 2025 AI Career Guidance & Skill Gap Analysis System
+  </footer>
+
+  <script>
+  (function () {
+    // ------------------------
+    // Configuration (update endpoints)
+    // ------------------------
+    const API = {
+      skillTrends: (range = 'weekly', skill = 'all') => `/api/progress/skills?range=${range}&skill=${encodeURIComponent(skill)}`,
+      skillComparison: (range = 'weekly') => `/api/progress/skills/comparison?range=${range}`,
+      courses: (status = 'ongoing') => `/api/enrollments?status=${status}`, // status: ongoing|completed
+      skillsList: '/api/skills/list' // optional endpoint to populate skill select
+    };
+
+    // ------------------------
+    // DOM refs
+    // ------------------------
+    const btnWeekly = document.getElementById('btnWeekly');
+    const btnMonthly = document.getElementById('btnMonthly');
+    const skillSelect = document.getElementById('skillSelect');
+    const refreshChartsBtn = document.getElementById('refreshCharts');
+
+    const lineCanvas = document.getElementById('skillLineChart');
+    const barCanvas = document.getElementById('skillBarChart');
+    const lineEmpty = document.getElementById('lineEmpty');
+    const barEmpty = document.getElementById('barEmpty');
+
+    const ongoingList = document.getElementById('ongoingList');
+    const ongoingEmpty = document.getElementById('ongoingEmpty');
+    const completedList = document.getElementById('completedList');
+    const completedEmpty = document.getElementById('completedEmpty');
+    const refreshCoursesBtn = document.getElementById('refreshCourses');
+    const exportCoursesBtn = document.getElementById('exportCourses');
+
+    // ------------------------
+    // State
+    // ------------------------
+    let range = 'weekly'; // 'weekly' or 'monthly'
+    let currentSkill = 'all';
+    let lineChart = null;
+    let barChart = null;
+
+    // ------------------------
+    // Chart helpers
+    // ------------------------
+    function createLineChart(ctx, labels = [], datasets = []) {
+      if (lineChart) lineChart.destroy();
+      lineChart = new Chart(ctx, {
+        type: 'line',
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          stacked: false,
+          plugins: {
+            legend: { position: 'top' },
+            tooltip: { enabled: true }
+          },
+          scales: {
+            y: { beginAtZero: true, suggestedMax: 100, title: { display: true, text: 'Proficiency (%)' } },
+            x: { title: { display: true, text: (range === 'weekly' ? 'Week' : 'Month') } }
+          }
+        }
+      });
+    }
+
+    function createBarChart(ctx, labels = [], datasets = []) {
+      if (barChart) barChart.destroy();
+      barChart = new Chart(ctx, {
+        type: 'bar',
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'top' },
+            tooltip: { enabled: true }
+          },
+          scales: {
+            y: { beginAtZero: true, suggestedMax: 100, title: { display: true, text: 'Improvement (%)' } }
+          }
+        }
+      });
+    }
+
+    // ------------------------
+    // Data fetchers (backend should implement these shapes)
+    // ------------------------
+    async function loadSkillTrends() {
+      lineEmpty.classList.add('hidden');
+      try {
+        const resp = await fetch(API.skillTrends(range, currentSkill), { cache: 'no-store' });
+        if (!resp.ok) throw new Error('Failed to load skill trends');
+        const data = await resp.json();
+
+        const labels = data.labels || [];
+        const series = data.series || [];
+
+        if (!labels.length || !series.length) {
+          lineEmpty.classList.remove('hidden');
+          if (lineChart) lineChart.destroy();
+          return;
+        }
+
+        // Build datasets
+        const datasets = series.map((s, idx) => ({
+          label: s.skill,
+          data: s.values,
+          fill: false,
+          tension: 0.2,
+          borderWidth: 2,
+          borderColor: undefined // let Chart.js pick palette
+        }));
+
+        createLineChart(lineCanvas.getContext('2d'), labels, datasets);
+      } catch (err) {
+        console.error('Skill trends load error', err);
+        lineEmpty.classList.remove('hidden');
+      }
+    }
+
+    async function loadSkillComparison() {
+      barEmpty.classList.add('hidden');
+      try {
+        const resp = await fetch(API.skillComparison(range), { cache: 'no-store' });
+        if (!resp.ok) throw new Error('Failed to load comparison');
+        const data = await resp.json();
+        const labels = data.labels || [];
+        const values = data.values || [];
+
+        if (!labels.length || !values.length) {
+          barEmpty.classList.remove('hidden');
+          if (barChart) barChart.destroy();
+          return;
+        }
+
+        const datasets = [{ label: 'Improvement (%)', data: values }];
+        createBarChart(barCanvas.getContext('2d'), labels, datasets);
+      } catch (err) {
+        console.error('Skill comparison load error', err);
+        barEmpty.classList.remove('hidden');
+      }
+    }
+
+    async function loadCourses() {
+      try {
+        const resp = await fetch(API.courses('ongoing'), { cache: 'no-store' });
+        if (!resp.ok) throw new Error('Failed to load ongoing courses');
+        const ongoing = await resp.json();
+        renderCourseList(ongoingList, ongoing, ongoingEmpty);
+      } catch (err) {
+        console.error('Ongoing courses load error', err);
+        ongoingList.innerHTML = '';
+        ongoingEmpty.classList.remove('hidden');
+        ongoingEmpty.textContent = 'Failed to load ongoing courses.';
+      }
+
+      try {
+        const resp2 = await fetch(API.courses('completed'), { cache: 'no-store' });
+        if (!resp2.ok) throw new Error('Failed to load completed courses');
+        const completed = await resp2.json();
+        renderCourseList(completedList, completed, completedEmpty);
+      } catch (err) {
+        console.error('Completed courses load error', err);
+        completedList.innerHTML = '';
+        completedEmpty.classList.remove('hidden');
+        completedEmpty.textContent = 'Failed to load completed courses.';
+      }
+    }
+
+    function renderCourseList(containerEl, items, emptyEl) {
+      containerEl.innerHTML = '';
+      if (!Array.isArray(items) || !items.length) {
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+      emptyEl.classList.add('hidden');
+
+      items.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'p-3 flex items-center gap-4';
+
+        const left = document.createElement('div');
+        left.className = 'flex-1';
+        const title = document.createElement('div');
+        title.className = 'font-medium text-gray-800';
+        title.textContent = item.title || item.course_name || 'Untitled course';
+        const meta = document.createElement('div');
+        meta.className = 'text-sm text-gray-500';
+        meta.textContent = `${item.provider || ''} • Started: ${item.started_at ? new Date(item.started_at).toLocaleDateString() : '—'}`;
+
+        left.appendChild(title);
+        left.appendChild(meta);
+
+        const right = document.createElement('div');
+        right.className = 'w-40 text-right';
+
+        const pct = Number(item.progress_percent || 0);
+        const pctText = document.createElement('div');
+        pctText.className = 'text-sm text-gray-600 mb-2';
+        pctText.textContent = `${pct}%`;
+
+        const barWrap = document.createElement('div');
+        barWrap.className = 'w-full bg-gray-100 rounded-full h-2 overflow-hidden';
+        const bar = document.createElement('div');
+        bar.style.width = `${pct}%`;
+        bar.className = 'h-2 rounded-full bg-purple-600';
+        barWrap.appendChild(bar);
+
+        right.appendChild(pctText);
+        right.appendChild(barWrap);
+
+        row.appendChild(left);
+        row.appendChild(right);
+        containerEl.appendChild(row);
+      });
+    }
+
+    async function exportCoursesCsv() {
+      try {
+        const [ongoingResp, completedResp] = await Promise.all([
+          fetch(API.courses('ongoing')), fetch(API.courses('completed'))
+        ]);
+        const ongoing = ongoingResp.ok ? await ongoingResp.json() : [];
+        const completed = completedResp.ok ? await completedResp.json() : [];
+        const rows = [
+          ['Type','Course Title','Provider','Progress (%)','Started At','Completed At']
+        ];
+        ongoing.forEach(c => rows.push(['ongoing', c.title, c.provider || '', c.progress_percent || 0, c.started_at || '', c.completed_at || '']));
+        completed.forEach(c => rows.push(['completed', c.title, c.provider || '', c.progress_percent || 100, c.started_at || '', c.completed_at || '']));
+        const csv = rows.map(r => r.map(v => `"${String(v || '').replaceAll('"','""')}"`).join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'courses_progress.csv';
+        document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+      } catch (err) {
+        console.error('Export courses error', err);
+        alert('Failed to export courses.');
+      }
+    }
+
+    async function loadSkillsList() {
+      try {
+        const resp = await fetch(API.skillsList, { cache: 'no-store' });
+        if (!resp.ok) throw new Error('Failed to load skills');
+        const raw = await resp.json();
+        skillSelect.innerHTML = '<option value="all">All skills</option>';
+        (Array.isArray(raw) ? raw : []).forEach(it => {
+          const opt = document.createElement('option');
+          if (typeof it === 'string') { opt.value = it; opt.textContent = it; }
+          else { opt.value = it.id ?? it.value ?? it.name; opt.textContent = it.name ?? it.label ?? String(it); }
+          skillSelect.appendChild(opt);
+        });
+      } catch (err) {
+        console.warn('Load skills list failed', err);
+      }
+    }
+
+    // ------------------------
+    // UI Wiring
+    // ------------------------
+    btnWeekly.addEventListener('click', () => {
+      range = 'weekly';
+      btnWeekly.classList.add('bg-purple-600','text-white'); btnMonthly.classList.remove('bg-purple-600','text-white'); btnMonthly.classList.add('bg-white');
+      refreshCharts();
+    });
+    btnMonthly.addEventListener('click', () => {
+      range = 'monthly';
+      btnMonthly.classList.add('bg-purple-600','text-white'); btnWeekly.classList.remove('bg-purple-600','text-white'); btnWeekly.classList.add('bg-white');
+      refreshCharts();
+    });
+    refreshChartsBtn.addEventListener('click', () => refreshCharts());
+    refreshCoursesBtn.addEventListener('click', () => loadCourses());
+    exportCoursesBtn.addEventListener('click', () => exportCoursesCsv());
+
+    skillSelect.addEventListener('change', (e) => {
+      currentSkill = e.target.value;
+      refreshCharts();
+    });
+
+    // Refresh both charts (line + bar)
+    async function refreshCharts() {
+      await Promise.all([loadSkillTrends(), loadSkillComparison()]);
+    }
+
+    // Initial load
+    (async function init() {
+      // populate skill select (optional)
+      loadSkillsList();
+
+      // Render empty charts placeholders: charts will size to container heights
+      createLineChart(lineCanvas.getContext('2d'), [], []);
+      createBarChart(barCanvas.getContext('2d'), [], []);
+
+      // load current data
+      await refreshCharts();
+      await loadCourses();
+    })();
+
+    // Expose quick functions if needed in console
+    window._progress = { refreshCharts, loadCourses };
+
+  })();
+  </script>
+</body>
+</html>

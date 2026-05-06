@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Settings — Admin — AI Career Guidance</title>
+
+  <!-- Tailwind -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    .card { background: white; border-radius: 12px; border: 1px solid #e6e6ea; box-shadow: 0 6px 18px rgba(15,23,42,0.04); }
+    .muted { color:#6b7280; }
+    .section-title { font-weight: 600; font-size: 1.05rem; }
+    .small { font-size: 0.875rem; }
+    .tag { display:inline-block; padding:4px 8px; border-radius:9999px; background:#eef2ff; color:#4f46e5; font-weight:600; font-size:0.8rem; }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-gray-50 to-indigo-50 text-gray-800">
+
+  <header class="bg-white shadow-sm">
+    <div class="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
+      <div>
+        <h1 class="text-xl font-semibold text-purple-700">Settings</h1>
+        <p class="text-sm muted">Profile, notifications, system administration and security</p>
+      </div>
+      <div>
+        <a href="admin_dashboard.html" class="px-3 py-2 border rounded-lg bg-white">Back to dashboard</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto p-6 space-y-6">
+    <!-- Tabs -->
+    <nav class="flex gap-2 items-center">
+      <button class="tab-btn px-4 py-2 bg-white border rounded-lg shadow-sm active" data-tab="profile">Profile</button>
+      <button class="tab-btn px-4 py-2 bg-white border rounded-lg shadow-sm" data-tab="notifications">Notifications</button>
+      <button class="tab-btn px-4 py-2 bg-white border rounded-lg shadow-sm" data-tab="system">System</button>
+      <button class="tab-btn px-4 py-2 bg-white border rounded-lg shadow-sm" data-tab="security">Security</button>
+    </nav>
+
+    <!-- Profile -->
+    <section id="profile" class="card p-6">
+      <div class="flex items-start gap-6">
+        <div class="w-28">
+          <img id="avatarPreview" src="https://placehold.co/160x160?text=Avatar" alt="avatar" class="rounded-lg w-28 h-28 object-cover border"/>
+        </div>
+        <div class="flex-1">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="section-title">Profile management</div>
+              <div class="muted small">Edit administrator profile details.</div>
+            </div>
+            <div>
+              <button id="editProfileBtn" class="px-3 py-2 bg-purple-600 text-white rounded-lg">Edit</button>
+            </div>
+          </div>
+
+          <!-- display -->
+          <div id="profileView" class="mt-4 space-y-3">
+            <div><span class="small muted">Full name</span><div id="profileName" class="font-medium">—</div></div>
+            <div><span class="small muted">Email</span><div id="profileEmail" class="font-medium">—</div></div>
+            <div><span class="small muted">Bio</span><div id="profileBio" class="text-sm">—</div></div>
+          </div>
+
+          <!-- edit form (hidden) -->
+          <form id="profileForm" class="hidden mt-4 space-y-3">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label class="text-sm muted">Full name</label>
+                <input id="inputName" class="w-full px-3 py-2 border rounded-lg" />
+              </div>
+              <div>
+                <label class="text-sm muted">Email</label>
+                <input id="inputEmail" type="email" class="w-full px-3 py-2 border rounded-lg" />
+              </div>
+              <div class="md:col-span-2">
+                <label class="text-sm muted">Avatar URL</label>
+                <input id="inputAvatar" class="w-full px-3 py-2 border rounded-lg" placeholder="https://..." />
+              </div>
+              <div class="md:col-span-2">
+                <label class="text-sm muted">Bio</label>
+                <textarea id="inputBio" rows="3" class="w-full px-3 py-2 border rounded-lg"></textarea>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+              <button type="button" id="saveProfileBtn" class="px-4 py-2 bg-purple-600 text-white rounded-lg">Save</button>
+              <button type="button" id="cancelProfileBtn" class="px-4 py-2 border rounded-lg">Cancel</button>
+            </div>
+          </form>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- Notifications -->
+    <section id="notifications" class="card p-6 hidden">
+      <div class="flex items-start justify-between">
+        <div>
+          <div class="section-title">Notification preferences</div>
+          <div class="muted small">Configure how the system notifies you and your users.</div>
+        </div>
+        <div>
+          <button id="saveNotifBtn" class="px-3 py-2 bg-purple-600 text-white rounded-lg">Save preferences</button>
+        </div>
+      </div>
+
+      <div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Admin's personal prefs -->
+        <div class="p-4 border rounded-lg">
+          <div class="font-semibold mb-2">Your notification settings</div>
+          <div class="space-y-3">
+            <label class="flex items-center gap-3">
+              <input id="notifEmail" type="checkbox" class="w-4 h-4" />
+              <div>
+                <div class="font-medium">Email notifications</div>
+                <div class="muted small">Receive events and alerts by email.</div>
+              </div>
+            </label>
+
+            <label class="flex items-center gap-3">
+              <input id="notifSms" type="checkbox" class="w-4 h-4" />
+              <div>
+                <div class="font-medium">SMS notifications</div>
+                <div class="muted small">Receive critical alerts by SMS.</div>
+              </div>
+            </label>
+
+            <label class="flex items-center gap-3">
+              <input id="notifInApp" type="checkbox" class="w-4 h-4" />
+              <div>
+                <div class="font-medium">In-app notifications</div>
+                <div class="muted small">Show notifications in the application UI.</div>
+              </div>
+            </label>
+
+            <label class="flex items-center gap-3">
+              <input id="notifWeekly" type="checkbox" class="w-4 h-4" />
+              <div>
+                <div class="font-medium">Weekly summary</div>
+                <div class="muted small">Receive a weekly summary email of activity.</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- System notification templates / defaults -->
+        <div class="p-4 border rounded-lg">
+          <div class="font-semibold mb-2">System notification defaults</div>
+          <div class="muted small mb-3">Defaults applied when sending system messages to students.</div>
+
+          <label class="block small mb-2">Default message for "New roadmap"</label>
+          <textarea id="notifDefaultRoadmap" rows="3" class="w-full px-3 py-2 border rounded-lg"></textarea>
+
+          <label class="block small mt-3 mb-2">Default message for "Course completion"</label>
+          <textarea id="notifDefaultCompletion" rows="3" class="w-full px-3 py-2 border rounded-lg"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- System -->
+    <section id="system" class="card p-6 hidden">
+      <div class="flex items-start justify-between">
+        <div>
+          <div class="section-title">System</div>
+          <div class="muted small">Backups, logs and system-level operations.</div>
+        </div>
+        <div class="flex gap-2">
+          <button id="downloadAllLogs" class="px-3 py-2 border rounded-lg">Download logs</button>
+          <button id="runBackupBtn" class="px-3 py-2 bg-purple-600 text-white rounded-lg">Run backup now</button>
+        </div>
+      </div>
+
+      <div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Backup controls -->
+        <div class="p-4 border rounded-lg">
+          <div class="font-semibold mb-2">Backups</div>
+          <div class="muted small mb-3">Trigger a manual backup or configure scheduled backups.</div>
+
+          <div class="flex items-center gap-3">
+            <label class="text-sm muted">Schedule weekly automatic backups</label>
+            <input id="autoBackupToggle" type="checkbox" class="w-4 h-4" />
+          </div>
+
+          <div class="mt-3">
+            <label class="small muted">Backup retention (days)</label>
+            <input id="backupRetention" type="number" min="1" class="w-28 px-3 py-2 border rounded-lg" value="30"/>
+          </div>
+
+          <div class="mt-4 flex gap-3">
+            <button id="saveBackupSettings" class="px-3 py-2 bg-white border rounded-lg">Save settings</button>
+            <button id="runBackupNow" class="px-3 py-2 bg-purple-600 text-white rounded-lg">Run backup now</button>
+          </div>
+
+          <div id="backupStatus" class="muted small mt-3">No recent backups.</div>
+        </div>
+
+        <!-- Logs viewer -->
+        <div class="p-4 border rounded-lg">
+          <div class="font-semibold mb-2">Recent logs</div>
+          <div class="muted small mb-3">Click an entry to view details or download individual log file.</div>
+
+          <div id="logsList" class="space-y-2 max-h-56 overflow-auto border rounded p-2">
+            <div class="muted small">Loading logs…</div>
+          </div>
+
+          <div class="mt-3 flex gap-2">
+            <button id="refreshLogs" class="px-3 py-2 border rounded-lg">Refresh</button>
+            <button id="clearLogs" class="px-3 py-2 border rounded-lg text-red-600">Clear logs</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Security -->
+    <section id="security" class="card p-6 hidden">
+      <div class="flex items-start justify-between">
+        <div>
+          <div class="section-title">Security & password</div>
+          <div class="muted small">Change password and manage two-factor authentication.</div>
+        </div>
+      </div>
+
+      <div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Change password -->
+        <div class="p-4 border rounded-lg">
+          <div class="font-semibold mb-2">Change password</div>
+          <form id="passwordForm" class="space-y-3">
+            <div>
+              <label class="small muted">Current password</label>
+              <input id="currentPassword" type="password" class="w-full px-3 py-2 border rounded-lg" required />
+            </div>
+            <div>
+              <label class="small muted">New password</label>
+              <input id="newPassword" type="password" class="w-full px-3 py-2 border rounded-lg" required />
+            </div>
+            <div>
+              <label class="small muted">Confirm new password</label>
+              <input id="confirmPassword" type="password" class="w-full px-3 py-2 border rounded-lg" required />
+            </div>
+            <div>
+              <button type="submit" id="changePasswordBtn" class="px-4 py-2 bg-purple-600 text-white rounded-lg">Change password</button>
+            </div>
+          </form>
+          <div id="passwordMsg" class="muted small mt-2"></div>
+        </div>
+
+        <!-- 2FA -->
+        <div class="p-4 border rounded-lg">
+          <div class="font-semibold mb-2">Two-Factor Authentication</div>
+          <div class="muted small mb-3">Enhance account security by requiring a second factor for login.</div>
+
+          <div class="flex items-center gap-3">
+            <label class="font-medium">Enable 2FA</label>
+            <input id="toggle2fa" type="checkbox" class="w-5 h-5" />
+          </div>
+
+          <div id="twoFaArea" class="mt-4 hidden">
+            <div class="muted small mb-2">Scan the QR code with your authenticator app, then enter the generated code to confirm.</div>
+            <div id="qrArea" class="border rounded p-4 flex items-center justify-center mb-3">
+              <img id="qrImage" src="https://placehold.co/200x200?text=QR" alt="qr" class="w-40 h-40 object-contain"/>
+            </div>
+            <div class="mb-2">
+              <label class="small muted">Enter 2FA code</label>
+              <input id="twoFaCode" class="w-40 px-3 py-2 border rounded-lg" />
+            </div>
+            <div>
+              <button id="confirm2faBtn" class="px-3 py-2 bg-purple-600 text-white rounded-lg">Confirm</button>
+              <button id="disable2faBtn" class="px-3 py-2 border rounded-lg">Disable 2FA</button>
+            </div>
+            <div id="twoFaMsg" class="muted small mt-2"></div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Log detail modal -->
+  <div id="logModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/30 p-4">
+    <div class="bg-white rounded-lg w-full max-w-3xl p-4">
+      <div class="flex items-center justify-between">
+        <div class="font-semibold">Log details</div>
+        <div>
+          <button id="downloadLogBtn" class="px-3 py-1 border rounded-lg">Download</button>
+          <button id="closeLogBtn" class="px-3 py-1 ml-2 border rounded-lg">Close</button>
+        </div>
+      </div>
+      <pre id="logContent" class="mt-3 max-h-96 overflow-auto bg-gray-50 p-3 rounded text-sm"></pre>
+    </div>
+  </div>
+  
+<script>
+(() => {
+
+  const BASE_URL = "http://127.0.0.1:8000";
+  const LOGIN_PAGE = "../login.html";
+
+  /* ================= SESSION ================= */
+  function getSession() {
+    return {
+      userId: localStorage.getItem("user_id"),
+      role: localStorage.getItem("role"),
+      token: localStorage.getItem("token")
+    };
+  }
+
+  function forceLogout(msg) {
+    alert(msg || "Session expired. Please login again.");
+    localStorage.clear();
+    window.location.href = LOGIN_PAGE;
+  }
+
+  function requireAdmin() {
+    const { userId, role } = getSession();
+    if (!userId || role !== "admin") {
+      forceLogout();
+      return null;
+    }
+    return userId;
+  }
+
+  /* ================= FETCH ================= */
+  async function fetchJSON(url, options = {}) {
+  const userId = localStorage.getItem("user_id");
+
+  if (!userId) {
+    alert("Session expired. Please login again.");
+    localStorage.clear();
+    window.location.href = "../login.html";
+    return;
+  }
+
+  const res = await fetch(url, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      "X-User-Id": userId,          // ✅ SIMPLE AUTH
+      ...(options.headers || {})
+    }
+  });
+
+  if (res.status === 401 || res.status === 403) {
+    alert("Unauthorized. Please login again.");
+    localStorage.clear();
+    window.location.href = "../login.html";
+    return;
+  }
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Request failed");
+  }
+
+  return res.json();
+}
+
+
+  /* ================= DOM READY ================= */
+  document.addEventListener("DOMContentLoaded", async () => {
+
+    const userId = requireAdmin();
+    if (!userId) return;
+
+    const API = {
+      getProfile: `${BASE_URL}/api/admin/profile/${userId}`,
+      updateProfile: `${BASE_URL}/api/admin/profile/${userId}`,
+      changePassword: `${BASE_URL}/api/security/change-password`
+    };
+
+    /* ================= PROFILE ================= */
+    const profileView = document.getElementById("profileView");
+    const profileForm = document.getElementById("profileForm");
+
+    const profileName = document.getElementById("profileName");
+    const profileEmail = document.getElementById("profileEmail");
+    const profileBio = document.getElementById("profileBio");
+    const avatarPreview = document.getElementById("avatarPreview");
+
+    const inputName = document.getElementById("inputName");
+    const inputEmail = document.getElementById("inputEmail");
+    const inputBio = document.getElementById("inputBio");
+    const inputAvatar = document.getElementById("inputAvatar");
+
+    const editBtn = document.getElementById("editProfileBtn");
+    const saveBtn = document.getElementById("saveProfileBtn");
+    const cancelBtn = document.getElementById("cancelProfileBtn");
+
+    async function loadProfile() {
+      const data = await fetchJSON(API.getProfile);
+      profileName.textContent = data.name || "—";
+      profileEmail.textContent = data.email || "—";
+      profileBio.textContent = data.bio || "—";
+      avatarPreview.src =
+        data.avatar_url || "https://placehold.co/160x160?text=Avatar";
+    }
+
+    editBtn.onclick = () => {
+      profileView.classList.add("hidden");
+      profileForm.classList.remove("hidden");
+
+      inputName.value = profileName.textContent;
+      inputEmail.value = profileEmail.textContent;
+      inputBio.value = profileBio.textContent;
+      inputAvatar.value = avatarPreview.src;
+    };
+
+    cancelBtn.onclick = () => {
+      profileForm.classList.add("hidden");
+      profileView.classList.remove("hidden");
+    };
+
+    saveBtn.onclick = async (e) => {
+      e.preventDefault();
+
+      try {
+        await fetchJSON(API.updateProfile, {
+          method: "PUT",
+          body: JSON.stringify({
+            name: inputName.value.trim(),
+            email: inputEmail.value.trim(),
+            bio: inputBio.value.trim(),
+            avatar_url: inputAvatar.value.trim()
+          })
+        });
+
+        profileForm.classList.add("hidden");
+        profileView.classList.remove("hidden");
+        await loadProfile();
+        alert("Profile updated successfully");
+
+      } catch (err) {
+        alert(err.message || "Failed to save profile");
+      }
+    };
+
+    /* ================= SECURITY: CHANGE PASSWORD ================= */
+    const currentPassword = document.getElementById("currentPassword");
+    const newPassword = document.getElementById("newPassword");
+    const confirmPassword = document.getElementById("confirmPassword");
+    const changePasswordBtn = document.getElementById("changePasswordBtn");
+
+    changePasswordBtn.onclick = async () => {
+      const curr = currentPassword.value.trim();
+      const next = newPassword.value.trim();
+      const confirm = confirmPassword.value.trim();
+
+      if (!curr || !next || !confirm) {
+        alert("All password fields are required");
+        return;
+      }
+
+      if (next !== confirm) {
+        alert("New password and confirm password do not match");
+        return;
+      }
+
+      if (next.length < 6) {
+        alert("Password must be at least 6 characters");
+        return;
+      }
+
+      try {
+        await fetchJSON(API.changePassword, {
+          method: "POST",
+          body: JSON.stringify({
+            current_password: curr,
+            new_password: next
+          })
+        });
+
+        alert("Password updated successfully");
+
+        currentPassword.value = "";
+        newPassword.value = "";
+        confirmPassword.value = "";
+
+      } catch (err) {
+        alert(err.message || "Password change failed");
+      }
+    };
+
+    await loadProfile();
+  });
+
+})();
+</script>
+
+
+<script>
+  // =============================
+  // TAB SWITCHING LOGIC
+  // =============================
+  const tabButtons = document.querySelectorAll(".tab-btn");
+  const sections = document.querySelectorAll("main > section");
+
+  tabButtons.forEach(btn => {
+    btn.addEventListener("click", () => {
+      const target = btn.dataset.tab;
+
+      // Button active state
+      tabButtons.forEach(b => {
+        b.classList.remove("bg-purple-600", "text-white");
+        b.classList.add("bg-white");
+      });
+
+      btn.classList.remove("bg-white");
+      btn.classList.add("bg-purple-600", "text-white");
+
+      // Section visibility
+      sections.forEach(sec => {
+        sec.classList.toggle("hidden", sec.id !== target);
+      });
+    });
+  });
+</script>
+
+
+
+</body>
+</html>

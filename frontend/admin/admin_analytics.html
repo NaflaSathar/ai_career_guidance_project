@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Analytics — Admin — AI Career Guidance</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <style>
+    .kpi-card{background:#fff;border-radius:14px;border:1px solid #e6e6ea;box-shadow:0 6px 18px rgba(15,23,42,.04)}
+    .chart-card{background:#fff;border-radius:14px;border:1px solid #e6e6ea;padding:1.25rem;box-shadow:0 6px 18px rgba(15,23,42,.04)}
+    .chart-lg{height:320px}.chart-md{height:240px}
+    .muted{color:#6b7280}
+    .insight{background:#fff;border-radius:10px;padding:14px;border:1px solid #eef2ff}
+
+    .sidebar{width:280px}
+    .menu-item{display:flex;gap:14px;align-items:center;padding:12px 16px;border-radius:12px;font-weight:500}
+    .menu-item:hover{background:#f3f4f6}
+    .menu-item.active{background:#ede9fe;color:#6d28d9}
+  </style>
+</head>
+
+<body class="min-h-screen bg-gradient-to-br from-purple-50 via-white to-indigo-50">
+
+<div class="flex min-h-screen">
+
+<!-- SIDEBAR -->
+<aside class="sidebar bg-white border-r flex flex-col">
+  <div class="p-5">
+    <div class="font-semibold">Admin</div>
+    <div class="text-xs muted">AI Career Guidance</div>
+  </div>
+  <nav class="px-4 space-y-1 flex-1">
+    <a class="menu-item" href="admin_dashboard.html">Dashboard</a>
+    <a class="menu-item" href="admin_notifications.html">Notifications</a>
+    <a class="menu-item" href="admin_job_role_management.html">Job Role Management</a>
+    <a class="menu-item" href="admin_skill_catalog.html">Skill Catalog</a>
+    <a class="menu-item" href="admin_student_management.html">Student Management</a>
+    <a class="menu-item" href="admin_resource_management.html">Resource Management</a>
+    <a class="menu-item active" href="admin_analytics.html">Analytics</a>
+    <a class="menu-item" href="admin_settings.html">Settings</a>
+    <a id="logoutBtn" class="menu-item text-red-600" href="#">Logout</a>
+  </nav>
+</aside>
+
+<!-- MAIN -->
+<div class="flex-1 flex flex-col">
+
+<header class="bg-white p-4 shadow-sm">
+  <div class="max-w-7xl mx-auto flex justify-between">
+    <div>
+      <h1 class="text-xl font-semibold text-purple-700">Analytics</h1>
+      <p class="text-sm muted">System-wide insights and trends</p>
+    </div>
+    <div class="flex gap-3">
+      <button id="refreshBtn" class="px-4 py-2 border rounded-lg">Refresh</button>
+      <a href="admin_dashboard.html" class="px-3 py-2 border rounded-lg">Back</a>
+    </div>
+  </div>
+</header>
+
+<main class="p-6 max-w-7xl mx-auto w-full">
+
+<!-- FILTERS -->
+<div class="mb-6 flex flex-wrap gap-3 items-center">
+  <label class="text-sm muted">From</label>
+  <input id="fromDate" type="date" class="px-3 py-2 border rounded-lg"/>
+  <label class="text-sm muted">To</label>
+  <input id="toDate" type="date" class="px-3 py-2 border rounded-lg"/>
+  <select id="batchFilter" class="px-3 py-2 border rounded-lg">
+    <option value="">Batch: All</option>
+  </select>
+  <select id="branchFilter" class="px-3 py-2 border rounded-lg">
+    <option value="">Branch: All</option>
+  </select>
+  <button id="applyFilters" class="px-3 py-2 bg-purple-600 text-white rounded-lg">Apply</button>
+  <span id="loadingIndicator" class="text-sm muted hidden">Loading…</span>
+</div>
+
+<!-- KPI -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+  <div class="kpi-card p-4"><div class="muted">Total Students</div><div id="kpiTotalStudents" class="text-2xl font-semibold">—</div></div>
+  <div class="kpi-card p-4"><div class="muted">Avg Readiness</div><div id="kpiAvgReadiness" class="text-2xl font-semibold">—</div></div>
+  <div class="kpi-card p-4"><div class="muted">Top Role</div><div id="kpiTopRole" class="text-2xl font-semibold">—</div></div>
+  <div class="kpi-card p-4"><div class="muted">Most Skill Gap</div><div id="kpiMostGapRole" class="text-2xl font-semibold">—</div></div>
+</div>
+
+<h3 class="font-semibold mb-3">Key Insights</h3>
+<div id="insightsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6"></div>
+
+<!-- CHARTS -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+
+  <div class="chart-card">
+    <div class="flex justify-between mb-3">
+      <h3 class="font-semibold">Monthly Enrollments — Batch-wise</h3>
+      <span class="text-sm muted">Grouped by batch</span>
+    </div>
+    <div class="chart-lg"><canvas id="enrollmentsByBatchChart"></canvas></div>
+    <div id="enrollBatchMsg" class="muted mt-2"></div>
+  </div>
+
+  <div class="chart-card">
+    <div class="flex justify-between mb-3">
+      <h3 class="font-semibold">Monthly Enrollments — Branch-wise</h3>
+      <span class="text-sm muted">Grouped by branch</span>
+    </div>
+    <div class="chart-lg"><canvas id="enrollmentsByBranchChart"></canvas></div>
+    <div id="enrollBranchMsg" class="muted mt-2"></div>
+  </div>
+
+  <div class="chart-card">
+    <div class="flex justify-between mb-3">
+      <h3 class="font-semibold">Avg Student Improvement — Readiness Score</h3>
+      <span class="text-sm muted">Average readiness over time</span>
+    </div>
+    <div class="chart-md"><canvas id="readinessImprovementChart"></canvas></div>
+    <div id="readinessMsg" class="muted mt-2"></div>
+  </div>
+
+  <div class="chart-card">
+    <div class="flex justify-between mb-3">
+      <h3 class="font-semibold">Average Skill-gap Distribution</h3>
+      <span class="text-sm muted">Proportion of gaps across skills</span>
+    </div>
+    <div class="chart-md"><canvas id="skillGapDistributionChart"></canvas></div>
+    <div id="skillGapMsg" class="muted mt-2"></div>
+  </div>
+
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+
+  <div class="chart-card">
+    <div class="flex justify-between mb-3">
+      <h3 class="font-semibold">Top Skill Gaps</h3>
+      <span class="text-sm muted">Highest deficiency areas</span>
+    </div>
+    <div class="chart-md"><canvas id="topSkillGapsChart"></canvas></div>
+    <div id="topSkillGapsMsg" class="muted mt-2"></div>
+  </div>
+
+  <div class="chart-card">
+    <div class="flex justify-between mb-3">
+      <h3 class="font-semibold">Role Popularity</h3>
+      <span class="text-sm muted">Most selected roles</span>
+    </div>
+    <div class="chart-md"><canvas id="rolePopularityChart"></canvas></div>
+    <div id="rolePopMsg" class="muted mt-2"></div>
+  </div>
+
+</div>
+
+
+</main>
+</div>
+</div>
+
+<script>
+(function () {
+  /* ================================
+     BASE CONFIG
+  ================================= */
+  const BASE_URL = "http://127.0.0.1:8000";
+
+  const API = {
+    overview: (from, to, batch, branch) =>
+      `${BASE_URL}/api/analytics/overview?from=${from||''}&to=${to||''}&batch=${batch||''}&branch=${branch||''}`,
+
+    enrollments: (from, to, batch, branch) =>
+      `${BASE_URL}/api/analytics/enrollments?from=${from||''}&to=${to||''}&batch=${batch||''}&branch=${branch||''}`,
+
+    readiness: (from, to, batch, branch) =>
+      `${BASE_URL}/api/analytics/readiness_improvement?from=${from||''}&to=${to||''}&batch=${batch||''}&branch=${branch||''}`,
+
+    skillGap: (from, to, batch, branch) =>
+      `${BASE_URL}/api/analytics/skill_gap_distribution?from=${from||''}&to=${to||''}&batch=${batch||''}&branch=${branch||''}`,
+
+    topGaps: (from, to, batch, branch, limit=10) =>
+      `${BASE_URL}/api/analytics/top_skill_gaps?from=${from||''}&to=${to||''}&batch=${batch||''}&branch=${branch||''}&limit=${limit}`,
+
+    rolePop: (from, to, batch, branch, limit=10) =>
+      `${BASE_URL}/api/analytics/role_popularity?from=${from||''}&to=${to||''}&batch=${batch||''}&branch=${branch||''}&limit=${limit}`,
+
+    insights: (from, to, batch, branch) =>
+      `${BASE_URL}/api/analytics/insights?from=${from||''}&to=${to||''}&batch=${batch||''}&branch=${branch||''}`,
+
+    batches: `${BASE_URL}/api/batches`,
+    branches: `${BASE_URL}/api/branches`
+  };
+
+  /* ================================
+     DOM REFERENCES
+  ================================= */
+  const fromDate = document.getElementById("fromDate");
+  const toDate = document.getElementById("toDate");
+  const batchFilter = document.getElementById("batchFilter");
+  const branchFilter = document.getElementById("branchFilter");
+  const loadingIndicator = document.getElementById("loadingIndicator");
+
+  const kpiTotalStudents = document.getElementById("kpiTotalStudents");
+  const kpiAvgReadiness = document.getElementById("kpiAvgReadiness");
+  const kpiTopRole = document.getElementById("kpiTopRole");
+  const kpiMostGapRole = document.getElementById("kpiMostGapRole");
+
+  const insightsContainer = document.getElementById("insightsContainer");
+
+  const ctxEnrollBatch = document.getElementById("enrollmentsByBatchChart").getContext("2d");
+  const ctxEnrollBranch = document.getElementById("enrollmentsByBranchChart").getContext("2d");
+  const ctxReadiness = document.getElementById("readinessImprovementChart").getContext("2d");
+  const ctxSkillGap = document.getElementById("skillGapDistributionChart").getContext("2d");
+  const ctxTopGaps = document.getElementById("topSkillGapsChart").getContext("2d");
+  const ctxRolePop = document.getElementById("rolePopularityChart").getContext("2d");
+
+  let charts = {};
+
+  /* ================================
+     UTILITIES
+  ================================= */
+  async function fetchJSON(url) {
+    const res = await fetch(url, { cache: "no-store" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  }
+
+  function destroy(id) {
+    if (charts[id]) {
+      charts[id].destroy();
+      charts[id] = null;
+    }
+  }
+
+  function palette(i) {
+    const p = ['#7c3aed','#4f46e5','#06b6d4','#f97316','#ef4444','#10b981','#f59e0b','#8b5cf6'];
+    return p[i % p.length];
+  }
+
+  function setLoading(v) {
+    loadingIndicator.classList.toggle("hidden", !v);
+  }
+
+  /* ================================
+     LOAD LOOKUPS
+  ================================= */
+  async function loadLookups() {
+    batchFilter.innerHTML = `<option value="">Batch: All</option>`;
+    branchFilter.innerHTML = `<option value="">Branch: All</option>`;
+
+    try {
+      const [batches, branches] = await Promise.all([
+        fetchJSON(API.batches),
+        fetchJSON(API.branches)
+      ]);
+
+      (batches || []).forEach(b => {
+        const o = document.createElement("option");
+        o.value = b.id ?? b.year;
+        o.textContent = b.year ?? b.id;
+        batchFilter.appendChild(o);
+      });
+
+      (branches || []).forEach(b => {
+        const o = document.createElement("option");
+        o.value = b.id ?? b.name;
+        o.textContent = b.name ?? b.id;
+        branchFilter.appendChild(o);
+      });
+    } catch {}
+  }
+
+  /* ================================
+     MAIN LOAD
+  ================================= */
+  async function loadAnalytics() {
+    const from = fromDate.value;
+    const to = toDate.value;
+    const batch = batchFilter.value;
+    const branch = branchFilter.value;
+
+    setLoading(true);
+
+    try {
+      /* KPIs */
+      const o = await fetchJSON(API.overview(from,to,batch,branch));
+      kpiTotalStudents.textContent = o.total_students ?? "—";
+      kpiAvgReadiness.textContent = o.avg_readiness != null ? `${o.avg_readiness}%` : "—";
+      kpiTopRole.textContent = o.top_role ?? "—";
+      kpiMostGapRole.textContent = o.most_gap_role ?? "—";
+
+      /* Enrollments */
+      const e = await fetchJSON(API.enrollments(from,to,batch,branch));
+      renderGrouped(ctxEnrollBatch, e.by_batch, "batch");
+      renderGrouped(ctxEnrollBranch, e.by_branch, "branch");
+
+      /* Readiness */
+      const r = await fetchJSON(API.readiness(from,to,batch,branch));
+      destroy("readiness");
+      charts.readiness = new Chart(ctxReadiness, {
+        type: "line",
+        data: { labels: r.labels, datasets: [{ data: r.values, borderWidth: 2 }] },
+        options: { plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true,max:100}} }
+      });
+
+      /* Skill gap distribution */
+      const sg = await fetchJSON(API.skillGap(from,to,batch,branch));
+      destroy("skillgap");
+      charts.skillgap = new Chart(ctxSkillGap, {
+        type: "doughnut",
+        data: { labels: sg.labels, datasets: [{ data: sg.values, backgroundColor: sg.labels.map((_,i)=>palette(i)) }] }
+      });
+
+      /* Top gaps */
+      const tg = await fetchJSON(API.topGaps(from,to,batch,branch,10));
+      destroy("topgaps");
+      charts.topgaps = new Chart(ctxTopGaps, {
+        type: "bar",
+        data: {
+          labels: tg.map(x=>x.skill),
+          datasets: [{ data: tg.map(x=>x.gap_percent), backgroundColor: tg.map((_,i)=>palette(i)) }]
+        },
+        options:{ indexAxis:"y", plugins:{legend:{display:false}} }
+      });
+
+      /* Role popularity */
+      const rp = await fetchJSON(API.rolePop(from,to,batch,branch,10));
+      destroy("rolepop");
+      charts.rolepop = new Chart(ctxRolePop, {
+        type: "bar",
+        data: {
+          labels: rp.map(x=>x.role),
+          datasets: [{ data: rp.map(x=>x.count), backgroundColor: rp.map((_,i)=>palette(i)) }]
+        },
+        options:{ indexAxis:"y", plugins:{legend:{display:false}} }
+      });
+
+      /* Insights */
+      const ins = await fetchJSON(API.insights(from,to,batch,branch));
+      insightsContainer.innerHTML = "";
+      (ins.insights || []).forEach((t,i)=>{
+        const d=document.createElement("div");
+        d.className="insight";
+        d.innerHTML=`<div class="font-semibold">Insight ${i+1}</div><div class="text-sm muted mt-2">${t}</div>`;
+        insightsContainer.appendChild(d);
+      });
+
+    } catch (err) {
+      console.error("Analytics load error", err);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function renderGrouped(ctx, block) {
+    if (!block || !block.labels) return;
+    destroy(ctx.canvas.id);
+    charts[ctx.canvas.id] = new Chart(ctx, {
+      type:"bar",
+      data:{
+        labels:block.labels,
+        datasets:block.datasets.map((d,i)=>({
+          label:d.name,
+          data:d.data,
+          backgroundColor:palette(i)
+        }))
+      },
+      options:{ responsive:true }
+    });
+  }
+
+  /* ================================
+     INIT
+  ================================= */
+  document.getElementById("applyFilters").onclick = loadAnalytics;
+  document.getElementById("refreshBtn").onclick = async ()=>{ await loadLookups(); loadAnalytics(); };
+
+  (async ()=>{
+    const t=new Date();
+    fromDate.value=new Date(t.getFullYear(),t.getMonth()-5,1).toISOString().slice(0,10);
+    toDate.value=t.toISOString().slice(0,10);
+    await loadLookups();
+    await loadAnalytics();
+  })();
+
+})();
+</script>
+
+
+</body>
+</html>
